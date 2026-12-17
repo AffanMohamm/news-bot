@@ -1,0 +1,185 @@
+﻿from pathlib import Path
+from datetime import datetime
+import json
+import urllib.request
+import urllib.error
+
+BASE_DIR = Path(r"D:\Python project for bot\NewsExportImport")
+
+TEAMS_WEBHOOK_FILE = BASE_DIR / "teams_webhook.txt"
+DASHBOARD_LINK_FILE = BASE_DIR / "dashboard_link.txt"
+DUPLICATE_LOG_FILE = BASE_DIR / "pdf_duplicate_removed_log.txt"
+LOCAL_NOTIFICATION_FILE = BASE_DIR / "latest_notification.txt"
+
+PDF_OUTPUT_DIR = Path(
+    r"C:\Users\affan\OneDrive - Office Of The Development Commissioner(MEPZ)\NewsBotOutput"
+)
+
+
+def read_file(path, default=""):
+    try:
+        value = path.read_text(encoding="utf-8", errors="ignore").strip()
+        return value if value else default
+    except Exception:
+        return default
+
+
+def find_latest_pdf():
+    try:
+        pdfs = list(PDF_OUTPUT_DIR.glob("Trade_News_*.pdf"))
+        if not pdfs:
+            return None
+        return max(pdfs, key=lambda p: p.stat().st_mtime)
+    except Exception:
+        return None
+
+
+def count_removed_duplicates():
+    try:
+        if not DUPLICATE_LOG_FILE.exists():
+            return 0
+
+        lines = DUPLICATE_LOG_FILE.read_text(
+            encoding="utf-8", errors="ignore"
+        ).splitlines()
+
+        return len([line for line in lines if line.strip().startswith("-")])
+    except Exception:
+        return 0
+
+
+def current_slot_name():
+    hour = datetime.now().hour
+
+    if hour < 12:
+        return "Morning Slot"
+
+    return "Afternoon / Evening Slot"
+
+
+def send_to_teams(webhook_url, title, message, facts, dashboard_link):
+    card_payload = {
+        "@type": "MessageCard",
+        "@context": "http://schema.org/extensions",
+        "summary": title,
+        "themeColor": "12355B",
+        "title": title,
+        "sections": [
+            {
+                "activityTitle": "MEPZ Trade Intelligence Portal",
+                "text": message,
+                "facts": facts,
+                "markdown": True,
+            }
+        ],
+        "potentialAction": [
+            {
+                "@type": "OpenUri",
+                "name": "Open Website",
+                "targets": [
+                    {
+                        "os": "default",
+                        "uri": dashboard_link,
+                    }
+                ],
+            }
+        ],
+    }
+
+    data = json.dumps(card_payload).encode("utf-8")
+
+    request = urllib.request.Request(
+        webhook_url,
+        data=data,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return True, response.read().decode("utf-8", errors="ignore")
+    except urllib.error.HTTPError as e:
+        error_text = e.read().decode("utf-8", errors="ignore")
+        return False, f"HTTP {e.code}: {error_text}"
+    except Exception as e:
+        return False, str(e)
+
+
+def main():
+    webhook_url = read_file(TEAMS_WEBHOOK_FILE)
+    dashboard_link = read_file(DASHBOARD_LINK_FILE, "http://localhost:8501")
+
+    latest_pdf = find_latest_pdf()
+    duplicate_count = count_removed_duplicates()
+
+    today = datetime.now().strftime("%d-%m-%Y")
+    now_text = datetime.now().strftime("%d-%m-%Y %I:%M %p")
+    slot_name = current_slot_name()
+
+    if latest_pdf:
+        pdf_name = latest_pdf.name
+        pdf_path = str(latest_pdf)
+    else:
+        pdf_name = "PDF not found"
+        pdf_path = "PDF output folder does not contain Trade_News PDF"
+
+    title = "MEPZ Trade Intelligence Update Ready"
+
+    message = (
+        "**Daily Trade Intelligence PDF has been generated.**  \n\n"
+        "The report contains Gemini-summarised unique news only. "
+        "Duplicate and repeated same-topic stories are removed during PDF generation."
+    )
+
+    facts = [
+        {"name": "Date", "value": today},
+        {"name": "Run Slot", "value": slot_name},
+        {"name": "Generated At", "value": now_text},
+        {"name": "Latest PDF", "value": pdf_name},
+        {"name": "Duplicate Stories Removed", "value": str(duplicate_count)},
+        {"name": "Website", "value": dashboard_link},
+        {"name": "PDF Location", "value": pdf_path},
+    ]
+
+    local_text = f"""
+{title}
+
+Date: {today}
+Run Slot: {slot_name}
+Generated At: {now_text}
+Latest PDF: {pdf_name}
+Duplicate Stories Removed: {duplicate_count}
+Website: {dashboard_link}
+PDF Location: {pdf_path}
+
+Daily Trade Intelligence PDF has been generated.
+Duplicate and repeated same-topic stories are removed during PDF generation.
+""".strip()
+
+    LOCAL_NOTIFICATION_FILE.write_text(local_text, encoding="utf-8")
+
+    if not webhook_url:
+        print("Teams webhook URL not found.")
+        print("Notification saved locally:")
+        print(LOCAL_NOTIFICATION_FILE)
+        return
+
+    ok, response = send_to_teams(
+        webhook_url=webhook_url,
+        title=title,
+        message=message,
+        facts=facts,
+        dashboard_link=dashboard_link,
+    )
+
+    if ok:
+        print("Teams notification sent successfully.")
+    else:
+        print("Teams notification failed.")
+        print(response)
+        print("Local notification saved here:")
+        print(LOCAL_NOTIFICATION_FILE)
+
+
+if __name__ == "__main__":
+    main()

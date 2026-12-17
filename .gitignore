@@ -1,0 +1,35 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets
+teams_webhook.txt
+dashboard_link.txt
+*.env
+*webhook*
+*secret*
+*password*
+*credential*
+
+# Database
+NewsExportImport/data/*.db
+NewsExportImport/data/*.sqlite
+NewsExportImport/data/*.sqlite3
+
+# Logs and outputs
+NewsExportImport/logs/
+NewsExportImport/NewsBotOutput/
+NewsExportImport/PDFs/
+*.log
+*.pdf
+
+# Backup files
+*.before_*.py
+*.before_*.ps1
+*.bak
+*.tmp
+
+# OS
+Thumbs.db
+.DS_Store

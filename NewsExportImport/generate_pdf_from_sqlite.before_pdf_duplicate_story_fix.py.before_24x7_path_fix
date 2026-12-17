@@ -1,0 +1,679 @@
+﻿import argparse
+import html
+import os
+import re
+import sqlite3
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, KeepTogether, Table, TableStyle
+from reportlab.pdfgen.canvas import Canvas
+
+
+DB_PATH = Path(r"D:\Python project for bot\NewsExportImport\data\trade_news.db")
+
+PDF_OUTPUT_DIR = Path(
+    r"C:\Users\affan\OneDrive - Office Of The Development Commissioner(MEPZ)\NewsBotOutput"
+)
+
+INDIA_TZ = ZoneInfo("Asia/Kolkata")
+
+MAX_NEWS = 90
+
+
+CATEGORY_ORDER = [
+    "TRADE UPDATES",
+    "LOGISTICS & INDUSTRIAL",
+    "MANUFACTURING & INDUSTRY",
+    "POLICY & COMPLIANCE",
+    "ECONOMY & FINANCE",
+    "SEZ UPDATES",
+    "GLOBAL & EMERGING TRADE",
+    "FTA NEWS",
+    "TAMIL NADU / MEPZ-TAP NEWS",
+    "INDIA DESK NEWS",
+]
+
+
+ORIGINAL_7_CATEGORIES = {
+    "📊 TRADE UPDATES": "TRADE UPDATES",
+    "🚚 LOGISTICS & INDUSTRIAL": "LOGISTICS & INDUSTRIAL",
+    "🏭 MANUFACTURING & INDUSTRY": "MANUFACTURING & INDUSTRY",
+    "📜 POLICY & COMPLIANCE": "POLICY & COMPLIANCE",
+    "💰 ECONOMY & FINANCE": "ECONOMY & FINANCE",
+    "📊 SEZ UPDATES": "SEZ UPDATES",
+    "🌐 GLOBAL & EMERGING TRADE": "GLOBAL & EMERGING TRADE",
+}
+
+
+CENTRAL_SEZ_CATEGORIES = {
+    "KASEZ - Kandla SEZ",
+    "SEEPZ - Mumbai",
+    "NSEZ - Noida",
+    "CSEZ - Cochin",
+    "VSEZ - Visakhapatnam",
+    "FSEZ - Falta",
+}
+
+
+def clean_text(value):
+    if value is None:
+        return ""
+
+    value = str(value)
+    value = re.sub(r"<[^>]+>", " ", value)
+    value = re.sub(r"\s+", " ", value)
+
+    return value.strip()
+
+
+def clean_for_pdf(text):
+    text = clean_text(text)
+    text = text.replace("**", "")
+    text = re.sub(r"[\U00010000-\U0010ffff]", "", text)
+    return html.escape(text.strip())
+
+
+def remove_emoji(value):
+    value = clean_text(value)
+    return value.encode("ascii", "ignore").decode("ascii").strip()
+
+
+def is_hash_like(value):
+    value = clean_text(value)
+    return bool(re.fullmatch(r"[a-fA-F0-9]{16,64}", value))
+
+
+def get_target_date(args):
+    if args.date:
+        return args.date
+
+    if args.yesterday:
+        return (datetime.now(INDIA_TZ) - timedelta(days=1)).strftime("%Y-%m-%d")
+
+    return datetime.now(INDIA_TZ).strftime("%Y-%m-%d")
+
+
+def pdf_group_name(category):
+    category = clean_text(category)
+
+    if category in ORIGINAL_7_CATEGORIES:
+        return ORIGINAL_7_CATEGORIES[category]
+
+    if category.startswith("FTA -"):
+        return "FTA NEWS"
+
+    if category.startswith("MEPZ / TAP -"):
+        return "TAMIL NADU / MEPZ-TAP NEWS"
+
+    if category.startswith("India -"):
+        return "INDIA DESK NEWS"
+
+    return ""
+
+
+
+
+def valid_gemini_text(value):
+    value = clean_text(value)
+
+    if not value:
+        return False
+
+    try:
+        if is_hash_like(value):
+            return False
+    except Exception:
+        pass
+
+    low = value.lower()
+
+    bad_phrases = [
+        "not available",
+        "summary not available",
+        "quick review note",
+        "review for india-level",
+        "review for tariff change",
+        "review for tamil nadu",
+        "review the source",
+        "this is an india-level",
+        "this item may be reviewed",
+        "this news may be reviewed",
+        "may be reviewed for",
+        "this update has been identified as relevant",
+        "monitor the item",
+        "suggested review",
+    ]
+
+    for phrase in bad_phrases:
+        if phrase in low:
+            return False
+
+    # Real Gemini summaries/notes should be proper paragraphs, not just title fragments.
+    if len(value.split()) < 14:
+        return False
+
+    return True
+
+
+def is_gemini_ready_row(row):
+    title = clean_text(row["title"])
+    source = clean_text(row["source"])
+
+    summary = clean_text(row["summary"])
+    trade_note = clean_text(row["trade_impact"])
+    sez_note = clean_text(row["sez_relevance"])
+    tap_note = clean_text(row["tap_relevance"])
+
+    # Remove source/title-only records.
+    title_like = title.lower().strip()
+
+    if summary.lower().strip() == title_like:
+        return False
+
+    if source and summary.lower().strip() == f"{title} {source}".lower().strip():
+        return False
+
+    # PDF must contain all four real Gemini fields.
+    return (
+        valid_gemini_text(summary)
+        and valid_gemini_text(trade_note)
+        and valid_gemini_text(sez_note)
+        and valid_gemini_text(tap_note)
+    )
+
+
+
+def should_include_in_pdf(row):
+    category = clean_text(row["category"])
+    raw_text = clean_text(row["raw_text"]) if "raw_text" in row.keys() else ""
+
+    if category in CENTRAL_SEZ_CATEGORIES:
+        return False
+
+    if "Central SEZ" in raw_text:
+        return False
+
+    if "Official Central SEZ Website Collector" in raw_text:
+        return False
+
+    return bool(pdf_group_name(category)) and is_gemini_ready_row(row)
+
+
+def get_rows(target_date=None):
+    if not DB_PATH.exists():
+        raise FileNotFoundError(f"Database not found: {DB_PATH}")
+
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+
+    columns = [row[1] for row in conn.execute("PRAGMA table_info(articles)").fetchall()]
+
+    raw_col = "raw_text" if "raw_text" in columns else "'' as raw_text"
+
+    query = f"""
+        SELECT
+            title,
+            source,
+            category,
+            published_date,
+            url,
+            summary,
+            trade_impact,
+            sez_relevance,
+            tap_relevance,
+            hashtags,
+            {raw_col}
+        FROM articles
+    """
+
+    params = []
+
+    if target_date:
+        query += """
+        WHERE substr(published_date, 1, 10) = ?
+        """
+        params.append(target_date)
+
+    query += """
+        ORDER BY
+            CASE
+                WHEN published_date IS NULL OR published_date = '' THEN '1900-01-01'
+                ELSE published_date
+            END DESC
+        LIMIT 700
+    """
+
+    rows = conn.execute(query, params).fetchall()
+
+    conn.close()
+
+    filtered = [row for row in rows if should_include_in_pdf(row)]
+
+    return filtered[:MAX_NEWS]
+
+
+def get_summary(row):
+    summary = clean_text(row["summary"])
+
+    if summary and not is_hash_like(summary):
+        return summary
+
+    title = clean_text(row["title"])
+    category = clean_text(row["category"])
+
+    if category.startswith("FTA -"):
+        return f"{title}. This is an FTA / market-access related update."
+
+    if category.startswith("MEPZ / TAP -"):
+        return f"{title}. This update is relevant for Tamil Nadu / MEPZ-TAP monitoring."
+
+    if category.startswith("India -"):
+        return f"{title}. This is an India-level trade, investment, logistics, policy or economy update."
+
+    return f"{title}. This news may be reviewed for trade, policy, investment, logistics or SEZ relevance."
+
+
+def get_quick_note(row):
+    category = clean_text(row["category"])
+
+    trade = clean_text(row["trade_impact"])
+    sez = clean_text(row["sez_relevance"])
+    tap = clean_text(row["tap_relevance"])
+
+    notes = []
+
+    for value in [trade, sez, tap]:
+        if value and not is_hash_like(value):
+            notes.append(value)
+
+    if notes:
+        return " ".join(notes[:2])
+
+    if category.startswith("FTA -"):
+        return "Review for tariff change, FTA negotiation, market access, rules of origin, export opportunity and sector impact."
+
+    if category.startswith("MEPZ / TAP -"):
+        return "Review for Tamil Nadu industry, MEPZ/TAP relevance, investment, MoU, logistics, export unit or policy follow-up."
+
+    if category.startswith("India -"):
+        return "Review for India-level export-import impact, compliance, sector movement, investment signal or operational implication."
+
+    return "Review for trade, policy, investment, logistics or SEZ relevance."
+
+
+def make_clickable_source_link(url):
+    clean_url = clean_text(url).rstrip(".,)")
+    escaped_url = html.escape(clean_url, quote=True)
+    return f'<a href="{escaped_url}">Click here to open source</a>'
+
+
+def draw_page_border(canvas: Canvas, doc):
+    width, height = A4
+
+    canvas.saveState()
+
+    canvas.setFillColor(colors.HexColor("#F7FAFD"))
+    canvas.rect(0, 0, width, height, fill=1, stroke=0)
+
+    canvas.setStrokeColor(colors.HexColor("#12355B"))
+    canvas.setLineWidth(2)
+    canvas.rect(18, 18, width - 36, height - 36)
+
+    canvas.setStrokeColor(colors.HexColor("#D9A441"))
+    canvas.setLineWidth(1)
+    canvas.rect(25, 25, width - 50, height - 50)
+
+    canvas.setFillColor(colors.HexColor("#12355B"))
+    canvas.rect(18, height - 42, width - 36, 24, fill=1, stroke=0)
+
+    canvas.setFont("Helvetica-Bold", 8)
+    canvas.setFillColor(colors.white)
+    canvas.drawCentredString(width / 2, height - 34, "MEPZ DAILY TRADE INTELLIGENCE")
+
+    canvas.setFont("Helvetica", 8)
+    canvas.setFillColor(colors.HexColor("#666666"))
+    canvas.drawCentredString(width / 2, 12, "Generated by MEPZ Trade Intelligence News Bot")
+
+    canvas.restoreState()
+
+
+def group_rows(rows):
+    grouped = {category: [] for category in CATEGORY_ORDER}
+
+    seen = set()
+
+    for row in rows:
+        group = pdf_group_name(row["category"])
+
+        if not group:
+            continue
+
+        title = clean_text(row["title"])
+        url = clean_text(row["url"])
+
+        key = url if url else re.sub(r"\s+", " ", title.lower())[:220]
+
+        if not key or key in seen:
+            continue
+
+        seen.add(key)
+        grouped.setdefault(group, []).append(row)
+
+    return {category: items for category, items in grouped.items() if items}
+
+
+def make_pdf(rows, target_date):
+    os.makedirs(PDF_OUTPUT_DIR, exist_ok=True)
+
+    pdf_path = PDF_OUTPUT_DIR / f"Trade_News_{target_date}.pdf"
+
+    grouped_news = group_rows(rows)
+
+    styles = getSampleStyleSheet()
+
+    title_style = ParagraphStyle(
+        "TitleStyle",
+        parent=styles["Title"],
+        fontName="Helvetica-Bold",
+        fontSize=22,
+        leading=26,
+        textColor=colors.HexColor("#12355B"),
+        alignment=TA_CENTER,
+        spaceAfter=8,
+        wordWrap="CJK",
+        splitLongWords=True,
+    )
+
+    date_style = ParagraphStyle(
+        "DateStyle",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=11,
+        leading=14,
+        textColor=colors.HexColor("#111111"),
+        alignment=TA_CENTER,
+        spaceAfter=14,
+        wordWrap="CJK",
+        splitLongWords=True,
+    )
+
+    summary_style = ParagraphStyle(
+        "SummaryStyle",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=10.5,
+        leading=15,
+        textColor=colors.HexColor("#111111"),
+        backColor=colors.HexColor("#EEF4FA"),
+        borderColor=colors.HexColor("#D9A441"),
+        borderWidth=0.8,
+        borderPadding=8,
+        spaceAfter=14,
+        wordWrap="CJK",
+        splitLongWords=True,
+    )
+
+    category_style = ParagraphStyle(
+        "CategoryStyle",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=15,
+        leading=18,
+        textColor=colors.white,
+        backColor=colors.HexColor("#12355B"),
+        borderPadding=8,
+        spaceBefore=13,
+        spaceAfter=11,
+        wordWrap="CJK",
+        splitLongWords=True,
+        allowWidows=0,
+        allowOrphans=0,
+    )
+
+    body_style = ParagraphStyle(
+        "BodyStyle",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=10.5,
+        leading=15.2,
+        textColor=colors.HexColor("#111111"),
+        spaceAfter=6,
+        wordWrap="CJK",
+        splitLongWords=True,
+        allowWidows=0,
+        allowOrphans=0,
+    )
+
+    hashtag_style = ParagraphStyle(
+        "HashtagStyle",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=10.5,
+        leading=15.2,
+        textColor=colors.HexColor("#111111"),
+        spaceAfter=6,
+        wordWrap="CJK",
+        splitLongWords=True,
+    )
+
+    news_title_style = ParagraphStyle(
+        "NewsTitleStyle",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=11.5,
+        leading=15.8,
+        textColor=colors.HexColor("#12355B"),
+        spaceBefore=9,
+        spaceAfter=6,
+        wordWrap="CJK",
+        splitLongWords=True,
+        allowWidows=0,
+        allowOrphans=0,
+    )
+
+    insight_heading_style = ParagraphStyle(
+        "InsightHeadingStyle",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=10.8,
+        leading=14.8,
+        textColor=colors.HexColor("#12355B"),
+        spaceBefore=5,
+        spaceAfter=4,
+        wordWrap="CJK",
+        splitLongWords=True,
+    )
+
+    section_heading_style = ParagraphStyle(
+        "SectionHeadingStyle",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=10.8,
+        leading=14.8,
+        textColor=colors.HexColor("#111111"),
+        spaceBefore=7,
+        spaceAfter=4,
+        wordWrap="CJK",
+        splitLongWords=True,
+    )
+
+    link_style = ParagraphStyle(
+        "LinkStyle",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=10,
+        leading=13.5,
+        textColor=colors.HexColor("#0056B3"),
+        spaceAfter=7,
+        wordWrap="CJK",
+        splitLongWords=True,
+    )
+
+    count_style = ParagraphStyle(
+        "CountStyle",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=9.5,
+        leading=13,
+        textColor=colors.HexColor("#111111"),
+        wordWrap="CJK",
+        splitLongWords=True,
+    )
+
+    doc = SimpleDocTemplate(
+        str(pdf_path),
+        pagesize=A4,
+        leftMargin=42,
+        rightMargin=42,
+        topMargin=52,
+        bottomMargin=38,
+    )
+
+    story = []
+
+    try:
+        display_date = datetime.strptime(target_date, "%Y-%m-%d").strftime("%d %B %Y")
+    except Exception:
+        display_date = target_date
+
+    total_news = sum(len(items) for items in grouped_news.values())
+
+    story.append(Paragraph("Daily Trade Intelligence News", title_style))
+    story.append(Paragraph(f"News Date: {display_date}", date_style))
+    story.append(
+        Paragraph(
+            f"End-of-day compilation of Gemini-summarised trade intelligence updates only. Total news items: {total_news}.",
+            summary_style,
+        )
+    )
+
+    count_table_data = [["Category", "Count"]]
+
+    for category in CATEGORY_ORDER:
+        count = len(grouped_news.get(category, []))
+        if count > 0:
+            count_table_data.append([category, str(count)])
+
+    if len(count_table_data) > 1:
+        count_table = Table(count_table_data, colWidths=[360, 80])
+        count_table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#12355B")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 9),
+                    ("GRID", (0, 0), (-1, -1), 0.6, colors.HexColor("#D9A441")),
+                    ("BACKGROUND", (0, 1), (-1, -1), colors.HexColor("#FFFFFF")),
+                    ("TEXTCOLOR", (0, 1), (-1, -1), colors.HexColor("#111111")),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("ALIGN", (1, 1), (1, -1), "CENTER"),
+                ]
+            )
+        )
+        story.append(KeepTogether([count_table, Spacer(1, 12)]))
+
+    for category in CATEGORY_ORDER:
+        news_rows = grouped_news.get(category, [])
+
+        if not news_rows:
+            continue
+
+        first_category_block = True
+
+        for index, row in enumerate(news_rows, start=1):
+            one_news_story = []
+
+            title = clean_text(row["title"])
+            source = clean_text(row["source"])
+            published = clean_text(row["published_date"])
+            url = clean_text(row["url"])
+            hashtags = clean_text(row["hashtags"])
+
+            one_news_story.append(
+                Paragraph(
+                    f"{index}. {clean_for_pdf(title)}",
+                    news_title_style,
+                )
+            )
+
+            if source or published:
+                meta = f"Source: {source}"
+                if published:
+                    meta += f" | Published: {published}"
+                one_news_story.append(Paragraph(clean_for_pdf(meta), body_style))
+
+            one_news_story.append(Paragraph("Summary of this news", insight_heading_style))
+            one_news_story.append(Paragraph(clean_for_pdf(get_summary(row)), body_style))
+
+            one_news_story.append(Paragraph("Trade Note", section_heading_style))
+            one_news_story.append(Paragraph(clean_for_pdf(get_quick_note(row)), body_style))
+
+            if hashtags:
+                one_news_story.append(Paragraph(clean_for_pdf(hashtags), hashtag_style))
+
+            if url:
+                one_news_story.append(
+                    Paragraph(
+                        f"Source Link: {make_clickable_source_link(url)}",
+                        link_style,
+                    )
+                )
+
+            one_news_story.append(Spacer(1, 12))
+
+            if first_category_block:
+                category_and_first_news = [
+                    Paragraph(clean_for_pdf(category), category_style)
+                ]
+                category_and_first_news.extend(one_news_story)
+                story.append(KeepTogether(category_and_first_news))
+                first_category_block = False
+            else:
+                story.append(KeepTogether(one_news_story))
+
+    doc.build(story, onFirstPage=draw_page_border, onLaterPages=draw_page_border)
+
+    return pdf_path
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--date", help="Date in YYYY-MM-DD format")
+    parser.add_argument("--yesterday", action="store_true", help="Generate PDF for yesterday")
+    parser.add_argument("--all", action="store_true", help="Generate PDF using all eligible records")
+    args = parser.parse_args()
+
+    target_date = get_target_date(args)
+
+    if args.all:
+        rows = get_rows(target_date=None)
+    else:
+        rows = get_rows(target_date=target_date)
+
+        if not rows:
+            rows = get_rows(target_date=None)
+
+    if not rows:
+        print("No eligible newsbot / trade desk records found.")
+        return
+
+    pdf_path = make_pdf(rows, target_date)
+
+    print("PDF created successfully:")
+    print(pdf_path)
+
+    try:
+        os.startfile(PDF_OUTPUT_DIR)
+    except Exception:
+        pass
+
+
+if __name__ == "__main__":
+    main()

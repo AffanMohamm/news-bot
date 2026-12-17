@@ -1,0 +1,16 @@
+﻿MEPZ Trade Intelligence Update Ready
+
+Date: 21-07-2026
+Run Slot: Morning Slot
+Generated At: 21-07-2026 11:13 AM
+Latest PDF: Trade_News_2026-07-15.pdf
+Duplicate Stories Removed: 91
+Website: ï»¿Open the MEPZ Trade Intelligence Portal from the Streamlit link shared by the News Desk.
+
+http://localhost:8501
+PDF Location: E:\Python project for bot\NewsExportImport\NewsBotOutput\Trade_News_2026-07-15.pdf
+
+Daily Trade Intelligence PDF has been generated.
+Duplicate and repeated same-topic stories are removed during PDF generation.
+
+

@@ -1,0 +1,12 @@
+PDF complete-news-only and duplicate removal log
+Rule 1: Include only complete news with Summary, Trade Impact, SEZ Relevance and TAP Relevance.
+Rule 2: Remove same URL, similar headline, similar content and same story family.
+Rule 3: Do not force 30 items if clean complete unique news are fewer.
+
+Selected complete unique news count: 30
+
+Duplicate / repetitive stories removed:
+- US Flags India, EU, Canada Among Countries At Risk Of Chinese Tariff Evasion | Reason: similar content
+
+Incomplete / title-only news skipped:
+No incomplete news skipped.

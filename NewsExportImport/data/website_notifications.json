@@ -1,0 +1,332 @@
+[
+  {
+    "id": "20260817131552",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "17 August 2026, 01:15 PM",
+    "slot": "Manual / Off-slot Run",
+    "database_records_today": 31,
+    "latest_pdf": "Trade_News_2026-08-17.pdf",
+    "quality": {
+      "selected_count": "30",
+      "duplicates_removed": 1,
+      "incomplete_skipped": 0
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260813112611",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "13 August 2026, 11:26 AM",
+    "slot": "Morning Slot",
+    "database_records_today": 50,
+    "latest_pdf": "Trade_News_2026-08-12.pdf",
+    "quality": {
+      "selected_count": "30",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 0
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260812151643",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "12 August 2026, 03:16 PM",
+    "slot": "Afternoon Slot",
+    "database_records_today": 61,
+    "latest_pdf": "Trade_News_2026-08-11.pdf",
+    "quality": {
+      "selected_count": "29",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 35
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260812150843",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "12 August 2026, 03:08 PM",
+    "slot": "Afternoon Slot",
+    "database_records_today": 58,
+    "latest_pdf": "Trade_News_2026-08-11.pdf",
+    "quality": {
+      "selected_count": "29",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 35
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260812113705",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "12 August 2026, 11:37 AM",
+    "slot": "Morning Slot",
+    "database_records_today": 37,
+    "latest_pdf": "Trade_News_2026-08-11.pdf",
+    "quality": {
+      "selected_count": "29",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 35
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260811150911",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "11 August 2026, 03:09 PM",
+    "slot": "Afternoon Slot",
+    "database_records_today": 84,
+    "latest_pdf": "Trade_News_2026-08-11.pdf",
+    "quality": {
+      "selected_count": "29",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 35
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260811150350",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "11 August 2026, 03:03 PM",
+    "slot": "Afternoon Slot",
+    "database_records_today": 79,
+    "latest_pdf": "Trade_News_2026-08-11.pdf",
+    "quality": {
+      "selected_count": "29",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 35
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260811081351",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "11 August 2026, 08:13 AM",
+    "slot": "Morning Slot",
+    "database_records_today": 64,
+    "latest_pdf": "Trade_News_2026-08-10.pdf",
+    "quality": {
+      "selected_count": "27",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 40
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260811080611",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "11 August 2026, 08:06 AM",
+    "slot": "Morning Slot",
+    "database_records_today": 44,
+    "latest_pdf": "Trade_News_2026-08-10.pdf",
+    "quality": {
+      "selected_count": "27",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 40
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260810153457",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "10 August 2026, 03:34 PM",
+    "slot": "Afternoon Slot",
+    "database_records_today": 67,
+    "latest_pdf": "Trade_News_2026-08-10.pdf",
+    "quality": {
+      "selected_count": "13",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 20
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260810080735",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "10 August 2026, 08:07 AM",
+    "slot": "Morning Slot",
+    "database_records_today": 18,
+    "latest_pdf": "Trade_News_2026-07-28.pdf",
+    "quality": {
+      "selected_count": "0",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 19
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260810080337",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "10 August 2026, 08:03 AM",
+    "slot": "Morning Slot",
+    "database_records_today": 18,
+    "latest_pdf": "Trade_News_2026-07-28.pdf",
+    "quality": {
+      "selected_count": "0",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 19
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260809150910",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "09 August 2026, 03:09 PM",
+    "slot": "Afternoon Slot",
+    "database_records_today": 27,
+    "latest_pdf": "Trade_News_2026-07-28.pdf",
+    "quality": {
+      "selected_count": "0",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 19
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260809150338",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "09 August 2026, 03:03 PM",
+    "slot": "Afternoon Slot",
+    "database_records_today": 25,
+    "latest_pdf": "Trade_News_2026-07-28.pdf",
+    "quality": {
+      "selected_count": "0",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 19
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260809080328",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "09 August 2026, 08:03 AM",
+    "slot": "Morning Slot",
+    "database_records_today": 16,
+    "latest_pdf": "Trade_News_2026-07-28.pdf",
+    "quality": {
+      "selected_count": "0",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 19
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260808151044",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "08 August 2026, 03:10 PM",
+    "slot": "Afternoon Slot",
+    "database_records_today": 47,
+    "latest_pdf": "Trade_News_2026-07-28.pdf",
+    "quality": {
+      "selected_count": "0",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 19
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260808150326",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "08 August 2026, 03:03 PM",
+    "slot": "Afternoon Slot",
+    "database_records_today": 47,
+    "latest_pdf": "Trade_News_2026-07-28.pdf",
+    "quality": {
+      "selected_count": "0",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 19
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260808080709",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "08 August 2026, 08:07 AM",
+    "slot": "Morning Slot",
+    "database_records_today": 29,
+    "latest_pdf": "Trade_News_2026-07-28.pdf",
+    "quality": {
+      "selected_count": "0",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 19
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260808080335",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "08 August 2026, 08:03 AM",
+    "slot": "Morning Slot",
+    "database_records_today": 29,
+    "latest_pdf": "Trade_News_2026-07-28.pdf",
+    "quality": {
+      "selected_count": "0",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 19
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260807150842",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "07 August 2026, 03:08 PM",
+    "slot": "Afternoon Slot",
+    "database_records_today": 80,
+    "latest_pdf": "Trade_News_2026-07-28.pdf",
+    "quality": {
+      "selected_count": "0",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 19
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260807150400",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "07 August 2026, 03:04 PM",
+    "slot": "Afternoon Slot",
+    "database_records_today": 79,
+    "latest_pdf": "Trade_News_2026-07-28.pdf",
+    "quality": {
+      "selected_count": "0",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 19
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  },
+  {
+    "id": "20260807124543",
+    "title": "MEPZ Trade Intelligence Update Completed",
+    "status": "success",
+    "date_time": "07 August 2026, 12:45 PM",
+    "slot": "Manual / Off-slot Run",
+    "database_records_today": 0,
+    "latest_pdf": "Trade_News_2026-07-28.pdf",
+    "quality": {
+      "selected_count": "0",
+      "duplicates_removed": 0,
+      "incomplete_skipped": 19
+    },
+    "message": "The latest MEPZ Trade Intelligence update has been completed. The PDF report has been prepared with complete news only, and duplicate or repetitive stories have been filtered."
+  }
+]
