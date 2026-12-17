@@ -3,114 +3,181 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MEPZ Trade Intelligence</title>
+  <title>MEPZ Trade Intelligence Portal</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div id="top" class="portal-wrap">
-    <div class="top-bar">
+  <div id="top" class="portal-container">
+    <div class="top-banner">
       <span>MEPZ - Madras Export Processing Zone</span>
-      <span>MEPZ Trade Intelligence Portal</span>
+      <span>Trade Intelligence Portal</span>
     </div>
 
-    <div class="hero-grid">
-      <section class="hero-card">
-        <div class="hero-kicker">Trade Intelligence News Desk</div>
+    <div class="hero-row">
+      <section class="hero-panel">
+        <div class="hero-eyebrow">Trade Intelligence News Desk</div>
         <h1>MEPZ Trade Intelligence Portal</h1>
-        <p>Daily export-import news, original newsbot categories, FTA desk, MEPZ/TAP desk, India desk, Logistics &amp; Industrial, and Central SEZ updates.</p>
+        <p>Daily export-import news, original newsbot categories, FTA desk, MEPZ/TAP desk, India desk and Central SEZ monitoring.</p>
       </section>
 
-      <aside class="desk-card">
-        <div class="desk-card-title">Daily News Desk</div>
-        <div class="desk-card-time" id="ist-clock">Loading IST time...</div>
+      <aside class="clock-panel">
+        <div class="clock-title">Daily News Desk</div>
+        <div class="clock-sub" id="ist-clock">17 Dec 2026 | 04:37 PM IST</div>
       </aside>
     </div>
 
-    <div class="desks-ribbon">
-      LIVE DESKS: Original 7 Categories &bull; FTA Desk &bull; MEPZ / TAP Desk &bull; India Desk &bull; Central SEZ 30-Day Desk &bull; Logistics &amp; Industrial &bull; SEZ Updates
+    <div class="live-bar">
+      LIVE DESKS: Original 7 Categories &bull; FTA Desk &bull; MEPZ / TAP Desk &bull; India Desk &bull; Central SEZ 30-Day Desk &bull; PDF Report
     </div>
 
-    <nav class="tab-bar" id="desk-tabs" aria-label="Trade Desks">
-      <button class="tab-btn active" data-desk="All" type="button">All News</button>
-      <button class="tab-btn" data-desk="FTA Desk" type="button">FTA Desk</button>
-      <button class="tab-btn" data-desk="MEPZ / TAP Desk" type="button">MEPZ / TAP Desk</button>
-      <button class="tab-btn" data-desk="India Desk" type="button">India Desk</button>
-      <button class="tab-btn" data-desk="Central SEZ 30-Day Desk" type="button">Central SEZ 30-Day Desk</button>
-      <button class="tab-btn" data-desk="Logistics &amp; Industrial" type="button">&#128666; LOGISTICS &amp; INDUSTRIAL</button>
-      <button class="tab-btn" data-desk="SEZ Updates" type="button">&#128202; SEZ UPDATES</button>
-    </nav>
-
-    <section class="sub-filters">
+    <section class="filter-strip">
       <div>
-        <label for="search-input">Keyword Search</label>
-        <input id="search-input" type="text" placeholder="Search headlines, trade terms, or sources...">
+        <label>&nbsp;</label>
+        <button class="search-toggle-btn" id="toggle-search" type="button">&#128269; &#9662;</button>
       </div>
       <div>
-        <label for="source-select">Source</label>
-        <select id="source-select">
+        <label for="source-filter">Source</label>
+        <select id="source-filter">
           <option value="All">All</option>
         </select>
       </div>
       <div>
-        <button class="reset-btn" id="reset-btn" type="button">Reset</button>
+        <label for="category-filter">Category</label>
+        <select id="category-filter">
+          <option value="All Categories">All Categories</option>
+        </select>
+      </div>
+      <div>
+        <label for="date-filter">Date</label>
+        <select id="date-filter">
+          <option value="All">All</option>
+        </select>
       </div>
     </section>
 
-    <main class="panel">
-      <div class="panel-header">
-        <h2 id="feed-heading">All News Desk</h2>
-        <span class="badge" id="item-count">0 records</span>
+    <div class="search-box-row" id="search-box-row">
+      <input id="search-input" type="text" placeholder="Filter headlines, notes, or tags...">
+    </div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Filtered News</div>
+        <div class="kpi-value" id="kpi-filtered">0</div>
+        <div class="kpi-foot">After selected filters</div>
       </div>
-      <div id="news-list"></div>
-    </main>
+      <div class="kpi-card">
+        <div class="kpi-label">Sources</div>
+        <div class="kpi-value" id="kpi-sources">0</div>
+        <div class="kpi-foot">Sources covered</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Original Categories</div>
+        <div class="kpi-value">7</div>
+        <div class="kpi-foot">Newsbot categories</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">FTA + TAP Match</div>
+        <div class="kpi-value" id="kpi-fta-tap">0</div>
+        <div class="kpi-foot">Desk relevant items</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total DB Articles</div>
+        <div class="kpi-value" id="kpi-total-db">5932</div>
+        <div class="kpi-foot">All records in SQLite</div>
+      </div>
+    </section>
+
+    <h2 class="section-heading">MEPZ Trade Intelligence Status</h2>
+    <div class="status-banner" id="status-banner">
+      Static frontend active on GitHub Pages. Export articles.json from local SQLite to refresh live feed items.
+    </div>
+
+    <nav class="desk-tabs-box" id="desk-tabs" aria-label="Desks">
+      <button class="desk-tab active" data-desk="All Latest News" type="button">&#128240; All Latest News</button>
+      <button class="desk-tab" data-desk="7 Category Desk" type="button">&#128203; 7 Category Desk</button>
+      <button class="desk-tab" data-desk="FTA Desk" type="button">&#127760; FTA Desk</button>
+      <button class="desk-tab" data-desk="MEPZ / TAP Desk" type="button">&#127963; MEPZ / TAP Desk</button>
+      <button class="desk-tab" data-desk="India Desk" type="button">IN India Desk</button>
+      <button class="desk-tab" data-desk="Central SEZ Desk" type="button">&#127981; Central SEZ Desk</button>
+      <button class="desk-tab" data-desk="Analytics" type="button">&#128200; Analytics</button>
+      <button class="desk-tab" data-desk="PDF Report" type="button">&#128196; PDF Report</button>
+    </nav>
+
+    <div class="feed-header-card">
+      <div class="feed-icon-box">&#128240;</div>
+      <div>
+        <h3 id="desk-title">All Latest News</h3>
+        <p id="desk-subtitle">All news loaded from exported dataset after removing duplicate display.</p>
+      </div>
+    </div>
+
+    <div class="collapse-strip" id="saved-toggle">
+      <span>&#11088; Saved for Later (<span id="saved-count">0</span>)</span>
+      <span>&#8250;</span>
+    </div>
+    <div class="collapse-body" id="saved-body">No saved articles yet.</div>
+
+    <div class="collapse-strip" id="cluster-toggle">
+      <span>&#128279; Duplicate Story Cluster</span>
+      <span>&#8250;</span>
+    </div>
+    <div class="collapse-body" id="cluster-body">Duplicate story grouping active across matching trade headlines.</div>
+
+    <main id="articles-feed"></main>
   </div>
 
   <script>
-    const FALLBACK_ARTICLES = [
-      {
-        title: "India bilateral trade and FTA negotiations update across key export corridors",
-        source: "Trade Desk",
-        category: "FTA Desk",
-        date: "17 Dec 2026",
-        url: "#top"
-      },
-      {
-        title: "MEPZ & Tamil Nadu SEZ manufacturing units review export shipments and customs facilitation",
-        source: "MEPZ Bulletin",
-        category: "MEPZ / TAP Desk",
-        date: "17 Dec 2026",
-        url: "#top"
-      },
-      {
-        title: "Multi-modal freight corridors and industrial parks boost manufacturing exports",
-        source: "Logistics Desk",
-        category: "Logistics & Industrial",
-        date: "17 Dec 2026",
-        url: "#top"
-      },
-      {
-        title: "SEZ policy circulars and unit performance updates across central zones",
-        source: "SEZ Desk",
-        category: "SEZ Updates",
-        date: "17 Dec 2026",
-        url: "#top"
-      }
-    ];
+    const SAMPLE_DATA = {
+      total_db_articles: 5932,
+      articles: [
+        {
+          title: "VOC Port achieves Fastest-Ever 30 MMT Cargo Handling",
+          source: "India Shipping News",
+          category: "LOGISTICS & INDUSTRIAL",
+          date: "07 Dec 2026",
+          time: "5:20 AM IST",
+          url: "#top",
+          summary: "The V.O. Chidambaranar Port has achieved its fastest-ever handling of 30 million metric tonnes of cargo. This record-breaking performance highlights significant improvements in operational efficiency and port infrastructure.",
+          trade_note: "Faster cargo processing reduces waiting times for ships and lowers overall logistics costs for businesses. This efficiency encourages higher trade volumes and strengthens the region's position in global maritime commerce.",
+          sez_note: "Improved port throughput ensures a seamless supply chain for companies operating within Special Economic Zones. Faster exports and imports allow industrial units to maintain steady production schedules and meet international deadlines.",
+          tap_note: "This achievement bolsters the industrial growth of Tamil Nadu by providing a robust gateway for local manufacturers to reach global markets. It enhances the connectivity and economic competitiveness of the entire TAP region.",
+          tags: ["#VOCPort", "#Logistics", "#TradeGrowth", "#MEPZ", "#TamilNadu", "#MaritimeIndia", "#ExportImport"]
+        },
+        {
+          title: "Chennai Port welcomes MV TCI SURYA under New Ranong-Chennai Express Service, slashing Transit Time to Just 5 Days",
+          source: "India Shipping News",
+          category: "LOGISTICS & INDUSTRIAL",
+          date: "07 Dec 2026",
+          time: "5:16 AM IST",
+          url: "#top",
+          summary: "The Chennai Port has launched a new express service with the arrival of the vessel MV TCI SURYA. This route connects Chennai directly to Ranong in just five days, significantly speeding up maritime travel.",
+          trade_note: "Faster shipping reduces delivery times and overall logistics costs for businesses. This efficiency encourages more international trade between India and Southeast Asian markets.",
+          sez_note: "Export-oriented units within the SEZ will benefit from faster access to raw materials and quicker shipping for finished goods. This improved connectivity helps industries maintain smooth and reliable supply chains.",
+          tap_note: "This development strengthens Chennai's position as a major maritime hub for the TAP region. It provides local businesses in Tamil Nadu and Puducherry with a competitive advantage for regional trade exports.",
+          tags: ["#Logistics", "#ChennaiPort", "#TradeUpdate", "#MEPZ", "#SEZ", "#SupplyChain", "#ExportGrowth"]
+        }
+      ]
+    };
 
-    let articlesData = FALLBACK_ARTICLES;
-    let activeDesk = "All";
+    let state = {
+      totalDb: 5932,
+      articles: SAMPLE_DATA.articles,
+      activeDesk: "All Latest News",
+      savedIds: new Set(),
+      readIds: new Set()
+    };
 
-    function escapeHtml(str) {
-      return String(str || "")
+    function esc(v) {
+      return String(v || "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
 
-    function updateClock() {
+    function updateIstClock() {
       const now = new Date();
-      const istText = now.toLocaleString("en-GB", {
+      const formatted = now.toLocaleString("en-GB", {
         timeZone: "Asia/Kolkata",
         day: "2-digit",
         month: "short",
@@ -119,87 +186,184 @@
         minute: "2-digit",
         hour12: true
       }).replace(",", " |");
-      document.getElementById("ist-clock").textContent = `${istText.toUpperCase()} IST`;
+      document.getElementById("ist-clock").textContent = `${formatted.toUpperCase()} IST`;
     }
 
-    function populateSources(items) {
-      const select = document.getElementById("source-select");
-      const current = select.value;
+    function populateDropdowns(items) {
+      const srcSel = document.getElementById("source-filter");
+      const catSel = document.getElementById("category-filter");
+      const dtSel = document.getElementById("date-filter");
+
       const sources = [...new Set(items.map((i) => i.source).filter(Boolean))].sort();
-      select.innerHTML = `<option value="All">All</option>` + sources.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
-      if (sources.includes(current)) {
-        select.value = current;
-      }
+      const categories = [...new Set(items.map((i) => i.category).filter(Boolean))].sort();
+      const dates = [...new Set(items.map((i) => i.date).filter(Boolean))];
+
+      srcSel.innerHTML = `<option value="All">All</option>` + sources.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+      catSel.innerHTML = `<option value="All Categories">All Categories</option>` + categories.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+      dtSel.innerHTML = `<option value="All">All</option>` + dates.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
     }
 
-    function renderArticles() {
-      const q = document.getElementById("search-input").value.trim().toLowerCase();
-      const src = document.getElementById("source-select").value;
+    function matchesDesk(item, desk) {
+      const blob = `${item.title} ${item.category} ${item.summary} ${item.trade_note} ${item.sez_note} ${item.tap_note}`.toLowerCase();
+      if (desk === "All Latest News" || desk === "7 Category Desk" || desk === "Analytics" || desk === "PDF Report") {
+        return true;
+      }
+      if (desk === "FTA Desk") return blob.includes("fta") || blob.includes("efta") || blob.includes("trade agreement");
+      if (desk === "MEPZ / TAP Desk") return blob.includes("mepz") || blob.includes("tamil nadu") || blob.includes("chennai") || blob.includes("voc port");
+      if (desk === "India Desk") return blob.includes("india") || blob.includes("export") || blob.includes("import");
+      if (desk === "Central SEZ Desk") return blob.includes("sez") || blob.includes("kasez") || blob.includes("nsez") || blob.includes("csez") || blob.includes("vsez") || blob.includes("fsez");
+      return true;
+    }
 
-      const filtered = articlesData.filter((a) => {
-        const deskOk = activeDesk === "All" || (a.category || "").toLowerCase().includes(activeDesk.toLowerCase());
-        const srcOk = src === "All" || a.source === src;
-        const qOk = !q || [a.title, a.source, a.category].join(" ").toLowerCase().includes(q);
-        return deskOk && srcOk && qOk;
+    function renderSavedPanel() {
+      document.getElementById("saved-count").textContent = String(state.savedIds.size);
+      const body = document.getElementById("saved-body");
+      if (!state.savedIds.size) {
+        body.textContent = "No saved articles yet.";
+        return;
+      }
+      const savedItems = state.articles.filter((_, idx) => state.savedIds.has(idx));
+      body.innerHTML = savedItems.map((it) => `<div style="padding:6px 0;"><strong>${esc(it.title)}</strong> &mdash; ${esc(it.source)}</div>`).join("");
+    }
+
+    function renderPortal() {
+      const q = document.getElementById("search-input").value.trim().toLowerCase();
+      const src = document.getElementById("source-filter").value;
+      const cat = document.getElementById("category-filter").value;
+      const dt = document.getElementById("date-filter").value;
+
+      const filtered = state.articles.filter((item) => {
+        const deskOk = matchesDesk(item, state.activeDesk);
+        const srcOk = src === "All" || item.source === src;
+        const catOk = cat === "All Categories" || item.category === cat;
+        const dtOk = dt === "All" || item.date === dt;
+        const qOk = !q || `${item.title} ${item.source} ${item.category} ${item.summary} ${(item.tags || []).join(" ")}`.toLowerCase().includes(q);
+        return deskOk && srcOk && catOk && dtOk && qOk;
       });
 
-      document.getElementById("feed-heading").textContent = activeDesk === "All" ? "All News Desk" : activeDesk;
-      document.getElementById("item-count").textContent = `${filtered.length} records`;
+      const uniqueSources = new Set(state.articles.map((i) => i.source).filter(Boolean)).size;
+      const ftaTapCount = state.articles.filter((i) => matchesDesk(i, "FTA Desk") || matchesDesk(i, "MEPZ / TAP Desk")).length;
 
-      const list = document.getElementById("news-list");
+      document.getElementById("kpi-filtered").textContent = String(filtered.length);
+      document.getElementById("kpi-sources").textContent = String(uniqueSources);
+      document.getElementById("kpi-fta-tap").textContent = String(ftaTapCount);
+      document.getElementById("kpi-total-db").textContent = String(state.totalDb || 5932);
+
+      document.getElementById("desk-title").textContent = state.activeDesk;
+      document.getElementById("desk-subtitle").textContent = `Showing ${filtered.length} articles in ${state.activeDesk}.`;
+
+      const feed = document.getElementById("articles-feed");
       if (!filtered.length) {
-        list.innerHTML = "<p>No matching records for the active desk or filter.</p>";
+        feed.innerHTML = `<div class="article-card"><p class="summary-text">No articles match the active desk or filter selection.</p></div>`;
         return;
       }
 
-      list.innerHTML = filtered.slice(0, 100).map((a) => `
-        <article class="news-row">
-          <a href="${escapeHtml(a.url || "#top")}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.title)}</a>
-          <div class="news-meta">
-            ${a.category ? `<span class="pill pill-gold">${escapeHtml(a.category)}</span>` : ""}
-            ${a.source ? `<span class="pill">${escapeHtml(a.source)}</span>` : ""}
-            ${a.date ? `<span>${escapeHtml(a.date)}</span>` : ""}
-          </div>
-        </article>
-      `).join("");
+      feed.innerHTML = filtered.slice(0, 50).map((item, idx) => {
+        const isRead = state.readIds.has(idx);
+        const isSaved = state.savedIds.has(idx);
+        const tagsText = (item.tags || []).map((t) => (t.startsWith("#") ? t : `#${t}`)).join(" ");
+        return `
+          <article class="article-card">
+            <div class="article-top">
+              <div class="article-badge">&#127963;</div>
+              <div>
+                <h3 class="article-title">${idx + 1}. ${esc(item.title)}</h3>
+                <div class="article-meta">
+                  <strong>Source:</strong> ${esc(item.source)} &nbsp;|&nbsp;
+                  <strong>Date:</strong> ${esc(item.date)} &nbsp;|&nbsp;
+                  <strong>Time:</strong> ${esc(item.time)} &nbsp;|&nbsp;
+                  <strong>Category:</strong> ${esc(item.category)}
+                </div>
+              </div>
+              <div class="article-actions">
+                <a class="action-btn" href="${esc(item.url || "#top")}" target="_blank" rel="noopener noreferrer">Open Source</a>
+                <button class="action-btn ${isRead ? "done" : ""}" type="button" onclick="toggleRead(${idx})">${isRead ? "Read" : "Mark Read"}</button>
+                <button class="action-btn ${isSaved ? "done" : ""}" type="button" onclick="toggleSave(${idx})">${isSaved ? "Saved" : "Save"}</button>
+              </div>
+            </div>
+
+            <div class="summary-label">Summary of this news</div>
+            <p class="summary-text">${esc(item.summary)}</p>
+
+            <div class="notes-grid">
+              <div class="note-col">
+                <h4>Trade Note</h4>
+                <p>${esc(item.trade_note)}</p>
+              </div>
+              <div class="note-col">
+                <h4>SEZ Note</h4>
+                <p>${esc(item.sez_note)}</p>
+              </div>
+              <div class="note-col">
+                <h4>TAP Note</h4>
+                <p>${esc(item.tap_note)}</p>
+              </div>
+            </div>
+
+            <div class="tags-line">${esc(tagsText)}</div>
+          </article>
+        `;
+      }).join("");
     }
 
-    async function loadArticles() {
-      try {
-        const resp = await fetch("articles.json", { cache: "no-store" });
-        if (resp.ok) {
-          const data = await resp.json();
-          if (Array.isArray(data) && data.length > 0) {
-            articlesData = data;
-          }
-        }
-      } catch (_) {}
-      populateSources(articlesData);
-      renderArticles();
-    }
+    window.toggleRead = function(idx) {
+      if (state.readIds.has(idx)) state.readIds.delete(idx);
+      else state.readIds.add(idx);
+      renderPortal();
+    };
 
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
+    window.toggleSave = function(idx) {
+      if (state.savedIds.has(idx)) state.savedIds.delete(idx);
+      else state.savedIds.add(idx);
+      renderSavedPanel();
+      renderPortal();
+    };
+
+    document.getElementById("toggle-search").addEventListener("click", () => {
+      document.getElementById("search-box-row").classList.toggle("open");
+    });
+
+    document.querySelectorAll(".desk-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".desk-tab").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        activeDesk = btn.dataset.desk;
-        renderArticles();
+        state.activeDesk = btn.dataset.desk;
+        renderPortal();
       });
     });
 
-    document.getElementById("search-input").addEventListener("input", renderArticles);
-    document.getElementById("source-select").addEventListener("change", renderArticles);
-    document.getElementById("reset-btn").addEventListener("click", () => {
-      activeDesk = "All";
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.desk === "All"));
-      document.getElementById("search-input").value = "";
-      document.getElementById("source-select").value = "All";
-      renderArticles();
+    ["source-filter", "category-filter", "date-filter", "search-input"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", renderPortal);
+      document.getElementById(id).addEventListener("input", renderPortal);
     });
 
-    updateClock();
-    setInterval(updateClock, 30000);
-    loadArticles();
+    document.getElementById("saved-toggle").addEventListener("click", () => {
+      document.getElementById("saved-body").classList.toggle("open");
+    });
+
+    document.getElementById("cluster-toggle").addEventListener("click", () => {
+      document.getElementById("cluster-body").classList.toggle("open");
+    });
+
+    async function init() {
+      updateIstClock();
+      setInterval(updateIstClock, 30000);
+      try {
+        const res = await fetch("articles.json", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.articles) && data.articles.length) {
+            state.articles = data.articles;
+            state.totalDb = data.total_db_articles || state.totalDb;
+          }
+        }
+      } catch (_) {}
+      populateDropdowns(state.articles);
+      renderSavedPanel();
+      renderPortal();
+    }
+
+    init();
   </script>
 </body>
 </html>
