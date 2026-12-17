@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MEPZ Trade Intelligence</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="portal-wrap">
+    <div class="top-bar">
+      <span>MEPZ - Madras Export Processing Zone</span>
+      <span>MEPZ Trade Intelligence Portal</span>
+    </div>
+
+    <div class="hero-grid">
+      <section class="hero-card">
+        <div class="hero-kicker">Trade Intelligence News Desk</div>
+        <h1>MEPZ Trade Intelligence Portal</h1>
+        <p>Daily export-import news, original newsbot categories, FTA desk, MEPZ/TAP desk, India desk, Logistics &amp; Industrial, and Central SEZ updates.</p>
+      </section>
+
+      <aside class="desk-card">
+        <div class="desk-card-title">Daily News Desk</div>
+        <div class="desk-card-time" id="ist-clock">Loading IST time...</div>
+      </aside>
+    </div>
+
+    <div class="desks-ribbon">
+      LIVE DESKS: Original 7 Categories &bull; FTA Desk &bull; MEPZ / TAP Desk &bull; India Desk &bull; Central SEZ 30-Day Desk &bull; Logistics &amp; Industrial &bull; SEZ Updates
+    </div>
+
+    <nav class="tab-bar" id="desk-tabs" aria-label="Trade Desks">
+      <button class="tab-btn active" data-desk="All">All News</button>
+      <button class="tab-btn" data-desk="FTA Desk">FTA Desk</button>
+      <button class="tab-btn" data-desk="MEPZ / TAP Desk">MEPZ / TAP Desk</button>
+      <button class="tab-btn" data-desk="India Desk">India Desk</button>
+      <button class="tab-btn" data-desk="Central SEZ 30-Day Desk">Central SEZ 30-Day Desk</button>
+      <button class="tab-btn" data-desk="Logistics &amp; Industrial">&#128666; LOGISTICS &amp; INDUSTRIAL</button>
+      <button class="tab-btn" data-desk="SEZ Updates">&#128202; SEZ UPDATES</button>
+    </nav>
+
+    <section class="sub-filters">
+      <div>
+        <label for="search-input">Keyword Search</label>
+        <input id="search-input" type="text" placeholder="Search EFTA, KASEZ, NSEZ, CSEZ, VSEZ, FSEZ, exports...">
+      </div>
+      <div>
+        <label for="fta-select">FTA Filter</label>
+        <select id="fta-select">
+          <option value="All FTA">All FTA</option>
+          <option value="EFTA">EFTA</option>
+        </select>
+      </div>
+      <div>
+        <label for="mepz-select">MEPZ / TAP Filter</label>
+        <select id="mepz-select">
+          <option value="All MEPZ / TAP">All MEPZ / TAP</option>
+          <option value="Logistics">Logistics</option>
+        </select>
+      </div>
+      <div>
+        <label for="sez-select">Central SEZ</label>
+        <select id="sez-select">
+          <option value="All">All Central SEZs</option>
+          <option value="KASEZ - Kandla SEZ">KASEZ - Kandla SEZ</option>
+          <option value="NSEZ - Noida">NSEZ - Noida</option>
+          <option value="CSEZ - Cochin">CSEZ - Cochin</option>
+          <option value="VSEZ - Visakhapatnam">VSEZ - Visakhapatnam</option>
+          <option value="FSEZ - Falta">FSEZ - Falta</option>
+        </select>
+      </div>
+      <div>
+        <button class="reset-btn" id="reset-btn" type="button">Reset</button>
+      </div>
+    </section>
+
+    <main class="panel">
+      <div class="panel-header">
+        <h2 id="feed-heading">All News Desk</h2>
+        <span class="badge" id="item-count">0 records</span>
+      </div>
+      <div id="news-list"></div>
+    </main>
+  </div>
+
+  <script>
+    const ARTICLES = [
+      {
+        title: "India-EFTA trade and economic partnership implementation updates for export sectors",
+        desk: "FTA Desk",
+        fta: "EFTA",
+        mepz: "All MEPZ / TAP",
+        sez: "All",
+        source: "Trade Intelligence Desk",
+        date: "17 Dec 2026"
+      },
+      {
+        title: "MEPZ & Tamil Nadu export units review customs clearance and port logistics turnaround",
+        desk: "MEPZ / TAP Desk",
+        fta: "All FTA",
+        mepz: "Logistics",
+        sez: "All",
+        source: "MEPZ Desk",
+        date: "17 Dec 2026"
+      },
+      {
+        title: "KASEZ - Kandla SEZ and VSEZ - Visakhapatnam report bulk cargo and industrial shipment trends",
+        desk: "Central SEZ 30-Day Desk",
+        fta: "All FTA",
+        mepz: "Logistics",
+        sez: "KASEZ - Kandla SEZ",
+        source: "Central SEZ Desk",
+        date: "17 Dec 2026"
+      },
+      {
+        title: "NSEZ - Noida, CSEZ - Cochin, and FSEZ - Falta unit compliance and 30-day export monitoring",
+        desk: "Central SEZ 30-Day Desk",
+        fta: "All FTA",
+        mepz: "All MEPZ / TAP",
+        sez: "NSEZ - Noida",
+        source: "Central SEZ Desk",
+        date: "17 Dec 2026"
+      },
+      {
+        title: "Multi-modal freight corridors, warehousing, and industrial parks boost manufacturing exports",
+        desk: "Logistics & Industrial",
+        fta: "All FTA",
+        mepz: "Logistics",
+        sez: "CSEZ - Cochin",
+        source: "Logistics Desk",
+        date: "17 Dec 2026"
+      },
+      {
+        title: "SEZ policy circulars, single-window approvals, and export performance updates across zones",
+        desk: "SEZ Updates",
+        fta: "All FTA",
+        mepz: "All MEPZ / TAP",
+        sez: "FSEZ - Falta",
+        source: "SEZ Policy Desk",
+        date: "17 Dec 2026"
+      },
+      {
+        title: "India merchandise and services export-import trade monitor across major partner markets",
+        desk: "India Desk",
+        fta: "EFTA",
+        mepz: "All MEPZ / TAP",
+        sez: "VSEZ - Visakhapatnam",
+        source: "India Trade Desk",
+        date: "17 Dec 2026"
+      }
+    ];
+
+    let activeDesk = "All";
+
+    function updateClock() {
+      const now = new Date();
+      const istText = now.toLocaleString("en-GB", {
+        timeZone: "Asia/Kolkata",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+      }).replace(",", " |");
+      document.getElementById("ist-clock").textContent = `${istText.toUpperCase()} IST`;
+    }
+
+    function renderArticles() {
+      const q = document.getElementById("search-input").value.trim().toLowerCase();
+      const fta = document.getElementById("fta-select").value;
+      const mepz = document.getElementById("mepz-select").value;
+      const sez = document.getElementById("sez-select").value;
+
+      const filtered = ARTICLES.filter((a) => {
+        const deskOk = activeDesk === "All" || a.desk === activeDesk;
+        const ftaOk = fta === "All FTA" || a.fta === fta;
+        const mepzOk = mepz === "All MEPZ / TAP" || a.mepz === mepz;
+        const sezOk = sez === "All" || a.sez === sez;
+        const qOk = !q || [a.title, a.desk, a.fta, a.mepz, a.sez, a.source].join(" ").toLowerCase().includes(q);
+        return deskOk && ftaOk && mepzOk && sezOk && qOk;
+      });
+
+      document.getElementById("feed-heading").textContent = activeDesk === "All" ? "All News Desk" : activeDesk;
+      document.getElementById("item-count").textContent = `${filtered.length} records`;
+
+      const list = document.getElementById("news-list");
+      if (!filtered.length) {
+        list.innerHTML = "<p>No matching records for the active filters.</p>";
+        return;
+      }
+
+      list.innerHTML = filtered.map((a) => `
+        <article class="news-row">
+          <a href="#top">${a.title}</a>
+          <div class="news-meta">
+            <span class="pill pill-gold">${a.desk}</span>
+            <span class="pill">${a.source}</span>
+            ${a.sez !== "All" ? `<span class="pill">${a.sez}</span>` : ""}
+            <span>${a.date}</span>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeDesk = btn.dataset.desk;
+        renderArticles();
+      });
+    });
+
+    ["search-input", "fta-select", "mepz-select", "sez-select"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderArticles);
+      document.getElementById(id).addEventListener("change", renderArticles);
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      activeDesk = "All";
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.desk === "All"));
+      document.getElementById("search-input").value = "";
+      document.getElementById("fta-select").value = "All FTA";
+      document.getElementById("mepz-select").value = "All MEPZ / TAP";
+      document.getElementById("sez-select").value = "All";
+      renderArticles();
+    });
+
+    updateClock();
+    setInterval(updateClock, 30000);
+    renderArticles();
+  </script>
+</body>
+</html>
