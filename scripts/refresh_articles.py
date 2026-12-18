@@ -8,11 +8,12 @@ from urllib.parse import quote
 import requests
 
 OUT_PATH = Path("docs/articles.json")
-MAX_GEMINI_SUMMARIES = 30
+MAX_PER_RUN = 15   # 15 morning + 15 evening = 30 Gemini summaries/day
+MAX_DAILY_GEMINI = 30
 
 FEEDS = [
     ("TRADE UPDATES", "https://news.google.com/rss/search?q=India+export+import+trade+updates&hl=en-IN&gl=IN&ceid=IN:en"),
-    ("FTA Desk", "https://news.google.com/rss/search?q=India+FTA+OR+EFTA+OR+free+trade+agreement&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("FTA Desk", "https://news.google.com/rss/search?q=India+FTA+OR+EFTA+OR+free+trade+agreement+US+EU+Canada&hl=en-IN&gl=IN&ceid=IN:en"),
     ("MEPZ / TAP Desk", "https://news.google.com/rss/search?q=MEPZ+OR+Chennai+Port+OR+VOC+Port+OR+Tamil+Nadu+exports&hl=en-IN&gl=IN&ceid=IN:en"),
     ("LOGISTICS & INDUSTRIAL", "https://news.google.com/rss/search?q=India+logistics+cargo+port+industrial+exports&hl=en-IN&gl=IN&ceid=IN:en"),
     ("SEZ UPDATES", "https://news.google.com/rss/search?q=Special+Economic+Zone+India+KASEZ+OR+NSEZ+OR+CSEZ+OR+VSEZ+OR+FSEZ&hl=en-IN&gl=IN&ceid=IN:en"),
@@ -37,7 +38,7 @@ def load_existing():
         pass
     return {"total_db_articles": 5932, "articles": []}
 
-def fetch_rss_items(limit_per_feed=4):
+def fetch_rss_items(limit_per_feed=8):
     found = []
     for category, url in FEEDS:
         try:
@@ -66,11 +67,11 @@ def fetch_rss_items(limit_per_feed=4):
 
 def gemini_enrich(item, api_key):
     fallback = {
-        "summary": f"{item['title']}. Tracked by the MEPZ Trade Intelligence Portal for export-import relevance.",
-        "trade_note": "Monitors export-import movement, shipping corridors, and bilateral trade impact.",
-        "sez_note": "Assesses relevance for Special Economic Zone units, compliance, and operational flow.",
-        "tap_note": "Highlights implications for Tamil Nadu and Puducherry industrial and trade ecosystem.",
-        "tags": ["#MEPZ", "#TradeIntelligence", "#ExportImport", "#SEZ"],
+        "summary": "",
+        "trade_note": "",
+        "sez_note": "",
+        "tap_note": "",
+        "tags": ["#MEPZ", "#TradeIntelligence"],
         "ai_summarized": False,
     }
     if not api_key:
@@ -100,10 +101,10 @@ def gemini_enrich(item, api_key):
         if not isinstance(tags, list):
             tags = fallback["tags"]
         return {
-            "summary": str(parsed.get("summary") or fallback["summary"]).strip(),
-            "trade_note": str(parsed.get("trade_note") or fallback["trade_note"]).strip(),
-            "sez_note": str(parsed.get("sez_note") or fallback["sez_note"]).strip(),
-            "tap_note": str(parsed.get("tap_note") or fallback["tap_note"]).strip(),
+            "summary": str(parsed.get("summary") or "").strip(),
+            "trade_note": str(parsed.get("trade_note") or "").strip(),
+            "sez_note": str(parsed.get("sez_note") or "").strip(),
+            "tap_note": str(parsed.get("tap_note") or "").strip(),
             "tags": [str(t).strip() for t in tags if str(t).strip()],
             "ai_summarized": True,
         }
@@ -118,7 +119,14 @@ def main():
     seen_titles = {str(a.get("title", "")).strip().lower() for a in existing_articles}
 
     date_str, time_str = ist_now()
-    fresh_candidates = fetch_rss_items(limit_per_feed=4)
+    already_ai_today = sum(
+        1 for a in existing_articles
+        if str(a.get("date", "")).startswith(date_str) and a.get("ai_summarized") is True
+    )
+    remaining_today = max(0, MAX_DAILY_GEMINI - already_ai_today)
+    run_budget = min(MAX_PER_RUN, remaining_today)
+
+    fresh_candidates = fetch_rss_items(limit_per_feed=8)
     new_articles = []
     gemini_used = 0
 
@@ -128,7 +136,7 @@ def main():
             continue
         seen_titles.add(key)
 
-        if gemini_used < MAX_GEMINI_SUMMARIES and api_key:
+        if gemini_used < run_budget and api_key:
             notes = gemini_enrich(item, api_key)
             if notes.get("ai_summarized"):
                 gemini_used += 1
@@ -144,19 +152,28 @@ def main():
             "url": item["url"],
             **notes,
         })
-        if len(new_articles) >= MAX_GEMINI_SUMMARIES:
-            break
 
+    # Priority: AI-summarized FIRST (newest date first), then unsummarized (newest date first)
     combined = new_articles + existing_articles
-    total_db = int(existing_data.get("total_db_articles") or 5932) + len(new_articles)
+    combined.sort(
+        key=lambda a: (
+            1 if (a.get("ai_summarized") is True or (str(a.get("summary") or "").strip() and len(str(a.get("summary") or "").strip()) > 30)) else 0,
+            str(a.get("date") or "")[:10],
+            str(a.get("time") or ""),
+        ),
+        reverse=True,
+    )
 
+    total_db = int(existing_data.get("total_db_articles") or 5932) + len(new_articles)
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(
         json.dumps(
             {
                 "exported_at": f"{date_str}T{time_str}",
-                "gemini_cap": MAX_GEMINI_SUMMARIES,
+                "gemini_cap_per_run": MAX_PER_RUN,
+                "gemini_cap_daily": MAX_DAILY_GEMINI,
                 "gemini_used_this_run": gemini_used,
+                "gemini_used_today": already_ai_today + gemini_used,
                 "total_db_articles": total_db,
                 "articles": combined,
             },
@@ -164,7 +181,7 @@ def main():
         ),
         encoding="utf-8",
     )
-    print(f"Added {len(new_articles)} new articles (Gemini summaries used: {gemini_used}/{MAX_GEMINI_SUMMARIES}). Total DB: {total_db}.")
+    print(f"Added {len(new_articles)} new articles (AI used this run: {gemini_used}/{run_budget}, today: {already_ai_today + gemini_used}/{MAX_DAILY_GEMINI}). Total: {total_db}.")
 
 if __name__ == "__main__":
     main()
