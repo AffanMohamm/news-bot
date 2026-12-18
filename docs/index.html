@@ -10,17 +10,14 @@
   <div id="top" class="wrap">
     <div class="top-bar">
       <span>MEPZ - Madras Export Processing Zone</span>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <button class="notif-pill" id="bell-btn" type="button">Alerts: <span id="alert-badge">0</span> new</button>
-        <span>Trade Intelligence Portal</span>
-      </div>
+      <span>Trade Intelligence Portal • Gemini Cap: 30/run</span>
     </div>
 
     <div class="hero-grid">
       <section class="hero-card">
         <div class="hero-kicker">Trade Intelligence News Desk</div>
         <h1>MEPZ Trade Intelligence Portal</h1>
-        <p>Export-import feed, FTA desk, MEPZ/TAP desk, India desk, Central SEZ monitoring, presets for Today / Yesterday / Last 7 Days, and PDF export.</p>
+        <p>Export-import feed, 7 Category Desk, FTA Desk, MEPZ/TAP Desk, India Desk, Central SEZ monitoring, Today/Yesterday/7-day filters, and PDF Report.</p>
       </section>
       <aside class="clock-card">
         <div class="clock-title">Daily News Desk</div>
@@ -28,21 +25,12 @@
       </aside>
     </div>
 
-    <div class="ribbon">LIVE DESKS: All Latest News &bull; FTA Desk &bull; MEPZ / TAP Desk &bull; India Desk &bull; Central SEZ Desk &bull; Logistics &amp; Industrial &bull; PDF Report</div>
+    <div class="ribbon">LIVE DESKS: All Latest News &bull; 7 Category Desk &bull; FTA Desk &bull; MEPZ / TAP Desk &bull; India Desk &bull; Central SEZ Desk &bull; PDF Report</div>
 
     <section class="filter-grid">
-      <div>
-        <label>&nbsp;</label>
-        <button class="btn-ui" id="search-toggle" type="button">&#128269; Search</button>
-      </div>
-      <div>
-        <label for="source-sel">Source</label>
-        <select id="source-sel"><option value="All">All</option></select>
-      </div>
-      <div>
-        <label for="cat-sel">Category</label>
-        <select id="cat-sel"><option value="All Categories">All Categories</option></select>
-      </div>
+      <div><label>&nbsp;</label><button class="btn-ui" id="search-toggle" type="button">&#128269; Search</button></div>
+      <div><label for="source-sel">Source</label><select id="source-sel"><option value="All">All</option></select></div>
+      <div><label for="cat-sel">Category</label><select id="cat-sel"><option value="All Categories">All Categories</option></select></div>
       <div>
         <label for="date-sel">Date Range</label>
         <select id="date-sel">
@@ -53,22 +41,19 @@
           <option value="30d">Last 30 Days</option>
         </select>
       </div>
-      <div>
-        <label>&nbsp;</label>
-        <button class="btn-ui btn-primary" id="pdf-btn" type="button">Export PDF</button>
-      </div>
+      <div><label>&nbsp;</label><button class="btn-ui btn-primary" id="pdf-btn" type="button">PDF Report</button></div>
     </section>
 
     <div class="search-drawer" id="search-drawer">
-      <input id="q-input" type="text" placeholder="Search headlines, trade notes, SEZ notes, or hashtags...">
+      <input id="q-input" type="text" placeholder="Search headlines, trade notes, SEZ notes, or tags...">
     </div>
 
     <section class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-label">Filtered News</div><div class="kpi-val" id="k-filtered">0</div><div class="kpi-sub">Matching view</div></div>
-      <div class="kpi-card"><div class="kpi-label">Sources</div><div class="kpi-val" id="k-sources">0</div><div class="kpi-sub">Active desks</div></div>
-      <div class="kpi-card"><div class="kpi-label">Original Categories</div><div class="kpi-val">7</div><div class="kpi-sub">Newsbot taxonomy</div></div>
-      <div class="kpi-card"><div class="kpi-label">FTA + TAP Match</div><div class="kpi-val" id="k-ftatap">0</div><div class="kpi-sub">Desk relevant</div></div>
-      <div class="kpi-card"><div class="kpi-label">Total DB Articles</div><div class="kpi-val" id="k-total">5932</div><div class="kpi-sub">Exported SQLite archive</div></div>
+      <div class="kpi-card"><div class="kpi-label">Filtered News</div><div class="kpi-val" id="k-filtered">0</div><div class="kpi-sub">After selected filters</div></div>
+      <div class="kpi-card"><div class="kpi-label">Sources</div><div class="kpi-val" id="k-sources">0</div><div class="kpi-sub">Sources covered</div></div>
+      <div class="kpi-card"><div class="kpi-label">Original Categories</div><div class="kpi-val">7</div><div class="kpi-sub">Newsbot categories</div></div>
+      <div class="kpi-card"><div class="kpi-label">FTA + TAP Match</div><div class="kpi-val" id="k-ftatap">0</div><div class="kpi-sub">Desk relevant items</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total DB Articles</div><div class="kpi-val" id="k-total">5932</div><div class="kpi-sub">All records in SQLite export</div></div>
     </section>
 
     <div class="notif-banner" id="notif-banner">
@@ -78,13 +63,26 @@
 
     <nav class="tabs-bar" id="tabs-bar">
       <button class="tab-btn active" data-desk="All Latest News" type="button">All Latest News</button>
+      <button class="tab-btn" data-desk="7 Category Desk" type="button">7 Category Desk</button>
       <button class="tab-btn" data-desk="FTA Desk" type="button">FTA Desk</button>
       <button class="tab-btn" data-desk="MEPZ / TAP Desk" type="button">MEPZ / TAP Desk</button>
       <button class="tab-btn" data-desk="India Desk" type="button">India Desk</button>
       <button class="tab-btn" data-desk="Central SEZ Desk" type="button">Central SEZ Desk</button>
-      <button class="tab-btn" data-desk="LOGISTICS & INDUSTRIAL" type="button">Logistics &amp; Industrial</button>
-      <button class="tab-btn" data-desk="PDF Report" type="button">PDF Report View</button>
+      <button class="tab-btn" data-desk="PDF Report" type="button">PDF Report</button>
     </nav>
+
+    <section class="desk-banner">
+      <h2 id="desk-title">All Latest News</h2>
+      <p id="desk-sub">All news loaded from exported SQLite archive after removing duplicate display.</p>
+    </section>
+
+    <div class="sub-pills" id="sub-pills"></div>
+
+    <section class="pdf-box" id="pdf-box">
+      <h3 style="margin:0 0 6px;">PDF Report Download</h3>
+      <p style="margin:0 0 12px;color:#556c86;font-size:13px;">Generates a clean printable/PDF briefing from your currently filtered desk and date range (works directly on static GitHub Pages).</p>
+      <button class="btn-ui btn-primary" id="print-pdf-now" type="button" style="width:auto;">Generate &amp; Save PDF Now</button>
+    </section>
 
     <main id="feed"></main>
 
@@ -97,12 +95,19 @@
 
   <script>
     const PAGE_SIZE = 25;
+    const SUB_PILLS = {
+      "All Latest News": ["All"],
+      "7 Category Desk": ["All Categories", "TRADE UPDATES", "LOGISTICS & INDUSTRIAL", "MANUFACTURING & INDUSTRY", "POLICY & COMPLIANCE", "ECONOMY & FINANCE", "SEZ UPDATES", "GLOBAL & EMERGING TRADE"],
+      "FTA Desk": ["All FTA", "EU / Germany", "United Kingdom", "United States", "UAE / Middle East", "Australia", "Japan", "South Korea", "ASEAN", "EFTA", "Latin America"],
+      "MEPZ / TAP Desk": ["All MEPZ / TAP", "Investment", "MoU / Partnership", "Govt Policies", "Tamil Nadu", "Trade Updates"],
+      "India Desk": ["All India", "Exports / Imports", "Policy & Compliance", "Manufacturing", "Logistics", "Economy & Finance"],
+      "Central SEZ Desk": ["All Central SEZ News", "KASEZ - Kandla SEZ", "SEEPZ - Mumbai", "NSEZ - Noida", "CSEZ - Cochin", "VSEZ - Visakhapatnam", "FSEZ - Falta"],
+      "PDF Report": ["All"]
+    };
+
     let state = {
-      articles: [],
-      totalDb: 5932,
-      exportedAt: "",
-      desk: "All Latest News",
-      page: 1,
+      articles: [], totalDb: 5932, exportedAt: "", geminiUsed: 0,
+      desk: "All Latest News", subPill: "All", page: 1,
       readSet: new Set(JSON.parse(localStorage.getItem("mepz_read") || "[]")),
       saveSet: new Set(JSON.parse(localStorage.getItem("mepz_saved") || "[]"))
     };
@@ -114,32 +119,47 @@
       return now.toISOString().slice(0, 10);
     }
 
+    function normalizeItemDay(raw) {
+      const s = String(raw || "").trim();
+      const m = s.match(/(\d{4}-\d{2}-\d{2})/);
+      if (m) return m[1];
+      const parsed = Date.parse(s);
+      if (!Number.isNaN(parsed)) return new Date(parsed + 5.5 * 3600000).toISOString().slice(0, 10);
+      return "";
+    }
+
     function matchesDatePreset(itemDate, preset) {
       if (preset === "All") return true;
-      const d = String(itemDate || "").slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return true;
+      const d = normalizeItemDay(itemDate);
+      if (!d) return false;
       const today = istDayOffset(0);
       const yesterday = istDayOffset(1);
       if (preset === "today") return d === today;
       if (preset === "yesterday") return d === yesterday;
-      const days = preset === "7d" ? 7 : 30;
-      const cutoff = istDayOffset(days);
+      const cutoff = istDayOffset(preset === "7d" ? 7 : 30);
       return d >= cutoff && d <= today;
     }
 
-    function matchesDesk(a, desk) {
-      if (desk === "All Latest News" || desk === "PDF Report") return true;
+    function matchesDeskAndPill(a, desk, pill) {
       const blob = `${a.title} ${a.category} ${a.summary} ${a.trade_note} ${a.sez_note} ${a.tap_note}`.toLowerCase();
-      if (desk === "FTA Desk") return blob.includes("fta") || blob.includes("trade agreement");
-      if (desk === "MEPZ / TAP Desk") return blob.includes("mepz") || blob.includes("tamil nadu") || blob.includes("chennai");
-      if (desk === "India Desk") return blob.includes("india") || blob.includes("export");
-      if (desk === "Central SEZ Desk") return blob.includes("sez");
-      return blob.includes(desk.toLowerCase());
+      let deskOk = true;
+      if (desk === "FTA Desk") deskOk = blob.includes("fta") || blob.includes("trade agreement") || blob.includes("tariff");
+      else if (desk === "MEPZ / TAP Desk") deskOk = blob.includes("mepz") || blob.includes("tamil nadu") || blob.includes("chennai") || blob.includes("voc port");
+      else if (desk === "India Desk") deskOk = blob.includes("india") || blob.includes("export") || blob.includes("import");
+      else if (desk === "Central SEZ Desk") deskOk = blob.includes("sez") || blob.includes("kasez") || blob.includes("nsez") || blob.includes("csez") || blob.includes("vsez") || blob.includes("fsez");
+
+      if (!deskOk) return false;
+      if (!pill || pill === "All" || pill.startsWith("All ")) return true;
+      return blob.includes(pill.split(" - ")[0].toLowerCase());
     }
 
-    function persistSets() {
-      localStorage.setItem("mepz_read", JSON.stringify([...state.readSet]));
-      localStorage.setItem("mepz_saved", JSON.stringify([...state.saveSet]));
+    function renderSubPills() {
+      const pills = SUB_PILLS[state.desk] || ["All"];
+      const box = document.getElementById("sub-pills");
+      box.innerHTML = pills.map((p) => `<button class="sub-pill ${state.subPill === p ? "active" : ""}" type="button" data-pill="${esc(p)}">${esc(p)}</button>`).join("");
+      box.querySelectorAll(".sub-pill").forEach((btn) => {
+        btn.onclick = () => { state.subPill = btn.dataset.pill; state.page = 1; render(); };
+      });
     }
 
     function updateClock() {
@@ -151,13 +171,16 @@
     }
 
     function render() {
+      document.getElementById("pdf-box").classList.toggle("open", state.desk === "PDF Report");
+      renderSubPills();
+
       const src = document.getElementById("source-sel").value;
       const cat = document.getElementById("cat-sel").value;
       const dtPreset = document.getElementById("date-sel").value;
       const q = document.getElementById("q-input").value.trim().toLowerCase();
 
       const filtered = state.articles.filter((a) =>
-        matchesDesk(a, state.desk) &&
+        matchesDeskAndPill(a, state.desk, state.subPill) &&
         (src === "All" || a.source === src) &&
         (cat === "All Categories" || a.category === cat) &&
         matchesDatePreset(a.date, dtPreset) &&
@@ -171,20 +194,17 @@
 
       document.getElementById("k-filtered").textContent = String(filtered.length);
       document.getElementById("k-sources").textContent = String(new Set(state.articles.map((x) => x.source).filter(Boolean)).size);
-      document.getElementById("k-ftatap").textContent = String(state.articles.filter((x) => matchesDesk(x, "FTA Desk") || matchesDesk(x, "MEPZ / TAP Desk")).length);
+      document.getElementById("k-ftatap").textContent = String(state.articles.filter((x) => matchesDeskAndPill(x, "FTA Desk", "All") || matchesDeskAndPill(x, "MEPZ / TAP Desk", "All")).length);
       document.getElementById("k-total").textContent = String(state.totalDb);
       document.getElementById("page-info").textContent = `Page ${state.page} of ${totalPages} (${filtered.length} records)`;
 
-      const seenStamp = localStorage.getItem("mepz_seen_stamp") || "";
-      const isNew = state.exportedAt && state.exportedAt !== seenStamp;
-      document.getElementById("alert-badge").textContent = isNew ? "1" : "0";
-      document.getElementById("notif-text").textContent = state.exportedAt
-        ? `Latest export: ${state.exportedAt} • ${state.articles.length} loaded articles (${state.totalDb} total SQLite count).`
-        : `Loaded ${state.articles.length} articles from docs/articles.json.`;
+      document.getElementById("desk-title").textContent = state.desk;
+      document.getElementById("notif-text").textContent =
+        `Latest export: ${state.exportedAt || "synced"} • ${state.articles.length} loaded articles • Gemini summaries used last run: ${state.geminiUsed}/30.`;
 
       const feed = document.getElementById("feed");
       if (!slice.length) {
-        feed.innerHTML = `<div class="article-card">No records match the current date preset or filter. Try selecting <strong>All Dates</strong> or <strong>Last 30 Days</strong>.</div>`;
+        feed.innerHTML = `<div class="article-card">No records match <strong>${esc(dtPreset)}</strong> for this desk. Switch Date Range to <strong>All Dates</strong> or <strong>Last 30 Days</strong>.</div>`;
         return;
       }
 
@@ -225,22 +245,19 @@
 
     window.toggleSet = (key, idx) => {
       if (state[key].has(idx)) state[key].delete(idx); else state[key].add(idx);
-      persistSets();
+      localStorage.setItem("mepz_read", JSON.stringify([...state.readSet]));
+      localStorage.setItem("mepz_saved", JSON.stringify([...state.saveSet]));
       render();
     };
 
     document.getElementById("search-toggle").onclick = () => document.getElementById("search-drawer").classList.toggle("open");
     document.getElementById("pdf-btn").onclick = () => {
-      state.desk = "PDF Report";
+      state.desk = "PDF Report"; state.subPill = "All";
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.desk === "PDF Report"));
       render();
-      window.print();
     };
-    document.getElementById("mark-seen-btn").onclick = () => {
-      if (state.exportedAt) localStorage.setItem("mepz_seen_stamp", state.exportedAt);
-      render();
-    };
-    document.getElementById("bell-btn").onclick = () => document.getElementById("notif-banner").scrollIntoView({ behavior: "smooth" });
+    document.getElementById("print-pdf-now").onclick = () => window.print();
+    document.getElementById("mark-seen-btn").onclick = () => { document.getElementById("notif-banner").style.opacity = "0.75"; };
     document.getElementById("prev-page").onclick = () => { if (state.page > 1) { state.page--; render(); } };
     document.getElementById("next-page").onclick = () => { state.page++; render(); };
 
@@ -249,6 +266,7 @@
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         state.desk = btn.dataset.desk;
+        state.subPill = (SUB_PILLS[state.desk] || ["All"])[0];
         state.page = 1;
         render();
       };
@@ -269,17 +287,14 @@
           state.articles = Array.isArray(data) ? data : (data.articles || []);
           state.totalDb = data.total_db_articles || state.articles.length || 5932;
           state.exportedAt = data.exported_at || "";
+          state.geminiUsed = data.gemini_used_this_run || 0;
         }
       } catch (_) {}
 
       const srcSel = document.getElementById("source-sel");
       const catSel = document.getElementById("cat-sel");
-      [...new Set(state.articles.map((x) => x.source).filter(Boolean))].sort().forEach((s) => {
-        srcSel.insertAdjacentHTML("beforeend", `<option value="${esc(s)}">${esc(s)}</option>`);
-      });
-      [...new Set(state.articles.map((x) => x.category).filter(Boolean))].sort().forEach((c) => {
-        catSel.insertAdjacentHTML("beforeend", `<option value="${esc(c)}">${esc(c)}</option>`);
-      });
+      [...new Set(state.articles.map((x) => x.source).filter(Boolean))].sort().forEach((s) => srcSel.insertAdjacentHTML("beforeend", `<option value="${esc(s)}">${esc(s)}</option>`));
+      [...new Set(state.articles.map((x) => x.category).filter(Boolean))].sort().forEach((c) => catSel.insertAdjacentHTML("beforeend", `<option value="${esc(c)}">${esc(c)}</option>`));
       render();
     })();
   </script>

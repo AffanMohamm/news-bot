@@ -8,8 +8,10 @@ from urllib.parse import quote
 import requests
 
 OUT_PATH = Path("docs/articles.json")
+MAX_GEMINI_SUMMARIES = 30
 
 FEEDS = [
+    ("TRADE UPDATES", "https://news.google.com/rss/search?q=India+export+import+trade+updates&hl=en-IN&gl=IN&ceid=IN:en"),
     ("FTA Desk", "https://news.google.com/rss/search?q=India+FTA+OR+EFTA+OR+free+trade+agreement&hl=en-IN&gl=IN&ceid=IN:en"),
     ("MEPZ / TAP Desk", "https://news.google.com/rss/search?q=MEPZ+OR+Chennai+Port+OR+VOC+Port+OR+Tamil+Nadu+exports&hl=en-IN&gl=IN&ceid=IN:en"),
     ("LOGISTICS & INDUSTRIAL", "https://news.google.com/rss/search?q=India+logistics+cargo+port+industrial+exports&hl=en-IN&gl=IN&ceid=IN:en"),
@@ -20,7 +22,7 @@ FEEDS = [
 def ist_now():
     ist = timezone(timedelta(hours=5, minutes=30))
     now = datetime.now(ist)
-    return now.strftime("%d %b %Y"), now.strftime("%I:%M %p IST")
+    return now.strftime("%Y-%m-%d"), now.strftime("%I:%M %p IST")
 
 def load_existing():
     if not OUT_PATH.exists():
@@ -69,6 +71,7 @@ def gemini_enrich(item, api_key):
         "sez_note": "Assesses relevance for Special Economic Zone units, compliance, and operational flow.",
         "tap_note": "Highlights implications for Tamil Nadu and Puducherry industrial and trade ecosystem.",
         "tags": ["#MEPZ", "#TradeIntelligence", "#ExportImport", "#SEZ"],
+        "ai_summarized": False,
     }
     if not api_key:
         return fallback
@@ -102,6 +105,7 @@ def gemini_enrich(item, api_key):
             "sez_note": str(parsed.get("sez_note") or fallback["sez_note"]).strip(),
             "tap_note": str(parsed.get("tap_note") or fallback["tap_note"]).strip(),
             "tags": [str(t).strip() for t in tags if str(t).strip()],
+            "ai_summarized": True,
         }
     except Exception as exc:
         print(f"Gemini parse fallback ({item['title'][:40]}): {exc}")
@@ -116,13 +120,21 @@ def main():
     date_str, time_str = ist_now()
     fresh_candidates = fetch_rss_items(limit_per_feed=4)
     new_articles = []
+    gemini_used = 0
 
     for item in fresh_candidates:
         key = item["title"].strip().lower()
         if key in seen_titles:
             continue
         seen_titles.add(key)
-        notes = gemini_enrich(item, api_key)
+
+        if gemini_used < MAX_GEMINI_SUMMARIES and api_key:
+            notes = gemini_enrich(item, api_key)
+            if notes.get("ai_summarized"):
+                gemini_used += 1
+        else:
+            notes = gemini_enrich(item, "")
+
         new_articles.append({
             "title": item["title"],
             "source": item["source"],
@@ -132,18 +144,27 @@ def main():
             "url": item["url"],
             **notes,
         })
-        if len(new_articles) >= 10:
+        if len(new_articles) >= MAX_GEMINI_SUMMARIES:
             break
 
-    combined = (new_articles + existing_articles)[:300]
+    combined = new_articles + existing_articles
     total_db = int(existing_data.get("total_db_articles") or 5932) + len(new_articles)
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(
-        json.dumps({"total_db_articles": total_db, "articles": combined}, ensure_ascii=False, indent=2),
+        json.dumps(
+            {
+                "exported_at": f"{date_str}T{time_str}",
+                "gemini_cap": MAX_GEMINI_SUMMARIES,
+                "gemini_used_this_run": gemini_used,
+                "total_db_articles": total_db,
+                "articles": combined,
+            },
+            ensure_ascii=False,
+        ),
         encoding="utf-8",
     )
-    print(f"Added {len(new_articles)} new articles. Total DB count: {total_db}. Saved {len(combined)} items to {OUT_PATH}.")
+    print(f"Added {len(new_articles)} new articles (Gemini summaries used: {gemini_used}/{MAX_GEMINI_SUMMARIES}). Total DB: {total_db}.")
 
 if __name__ == "__main__":
     main()
