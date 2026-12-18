@@ -1,0 +1,42 @@
+name: Refresh MEPZ Articles with Gemini
+
+on:
+  schedule:
+    - cron: "30 0 * * *"   # 06:00 AM IST daily
+    - cron: "30 12 * * *"  # 06:00 PM IST daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-articles:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install requests
+        run: pip install requests
+
+      - name: Fetch news & summarize with Gemini secret
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/refresh_articles.py
+
+      - name: Commit updated docs/articles.json
+        run: |
+          if git diff --quiet docs/articles.json; then
+            echo "No new articles to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/articles.json
+          git commit -m "Auto-refresh docs/articles.json via Gemini"
+          git push
