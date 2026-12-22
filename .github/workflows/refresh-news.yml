@@ -25,9 +25,11 @@ jobs:
       - name: Install requests
         run: pip install requests
 
-      - name: Fetch news & summarize with Gemini secret
+      - name: Fetch news, summarize with Gemini & sync Supabase (7-day window)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python scripts/refresh_articles.py
 
       - name: Commit updated docs/articles.json & trigger Pages deploy
@@ -41,6 +43,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/articles.json
-          git commit -m "Auto-refresh docs/articles.json via Gemini"
+          git commit -m "Auto-refresh 7-day docs/articles.json & sync Supabase"
           git push
           gh workflow run "Deploy MEPZ Portal to GitHub Pages" --ref main
