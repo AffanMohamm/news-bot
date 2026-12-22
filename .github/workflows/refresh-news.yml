@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   refresh-articles:
@@ -29,7 +30,9 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python scripts/refresh_articles.py
 
-      - name: Commit updated docs/articles.json
+      - name: Commit updated docs/articles.json & trigger Pages deploy
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if git diff --quiet docs/articles.json; then
             echo "No new articles to commit."
@@ -40,3 +43,4 @@ jobs:
           git add docs/articles.json
           git commit -m "Auto-refresh docs/articles.json via Gemini"
           git push
+          gh workflow run "Deploy MEPZ Portal to GitHub Pages" --ref main
