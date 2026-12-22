@@ -237,7 +237,7 @@
         const isRead = state.readSet.has(idx);
         const isSaved = state.saveSet.has(idx);
         return `
-          <article class="article-card">
+          <article class="article-card ${a.ai_summarized ? "ai-card" : ""}">
             <div class="article-top">
               <div class="badge-num" title="${esc(a.category)}">${deskIcon(a.category)}</div>
               <div>
@@ -246,7 +246,7 @@
                   <strong>Source:</strong> ${esc(a.source)} &nbsp;|&nbsp;
                   <strong>Date:</strong> ${esc(a.date)} &nbsp;|&nbsp;
                   <strong>Time:</strong> ${esc(a.time)} &nbsp;|&nbsp;
-                  <strong>Category:</strong> ${esc(a.category)}
+                  <span class="cat-chip">${esc(a.category)}</span>
                 </div>
               </div>
               <div class="actions-col">
