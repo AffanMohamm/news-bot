@@ -13,12 +13,13 @@ MAX_DAILY_GEMINI = 30
 KEEP_DAYS = 7
 
 FEEDS = [
-    ("TRADE UPDATES", "https://news.google.com/rss/search?q=India+export+import+trade+updates&hl=en-IN&gl=IN&ceid=IN:en"),
-    ("FTA Desk", "https://news.google.com/rss/search?q=India+FTA+OR+EFTA+OR+free+trade+agreement+US+EU+Canada&hl=en-IN&gl=IN&ceid=IN:en"),
-    ("MEPZ / TAP Desk", "https://news.google.com/rss/search?q=MEPZ+OR+Chennai+Port+OR+VOC+Port+OR+Tamil+Nadu+exports&hl=en-IN&gl=IN&ceid=IN:en"),
-    ("LOGISTICS & INDUSTRIAL", "https://news.google.com/rss/search?q=India+logistics+cargo+port+industrial+exports&hl=en-IN&gl=IN&ceid=IN:en"),
-    ("SEZ UPDATES", "https://news.google.com/rss/search?q=Special+Economic+Zone+India+KASEZ+OR+NSEZ+OR+CSEZ+OR+VSEZ+OR+FSEZ&hl=en-IN&gl=IN&ceid=IN:en"),
-    ("India Desk", "https://news.google.com/rss/search?q=India+export+import+commerce+policy&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("TRADE UPDATES", "https://news.google.com/rss/search?q=India+export+import+FTA+trade+deal&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("LOGISTICS & INDUSTRIAL", "https://news.google.com/rss/search?q=India+port+cargo+shipping+logistics+freight+export&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("MANUFACTURING & INDUSTRY", "https://news.google.com/rss/search?q=India+manufacturing+semiconductor+electronics+textile+factory+exports&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("POLICY & COMPLIANCE", "https://news.google.com/rss/search?q=DGFT+OR+customs+duty+OR+FEMA+OR+rules+of+origin+India+trade&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("ECONOMY & FINANCE", "https://news.google.com/rss/search?q=India+rupee+OR+trade+deficit+OR+RBI+trade+OR+export+finance&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("SEZ UPDATES", "https://news.google.com/rss/search?q=SEZ+India+OR+MEPZ+OR+KASEZ+OR+SEEPZ+OR+NSEZ+OR+CSEZ+OR+VSEZ+OR+FSEZ&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("GLOBAL & EMERGING TRADE", "https://news.google.com/rss/search?q=global+trade+supply+chain+EV+semiconductor+tariffs+India&hl=en-IN&gl=IN&ceid=IN:en"),
 ]
 
 def ist_now():
@@ -39,7 +40,7 @@ def load_existing():
         pass
     return {"articles": []}
 
-def fetch_rss_items(limit_per_feed=8):
+def fetch_rss_items(limit_per_feed=5):
     found = []
     for category, url in FEEDS:
         try:
@@ -68,11 +69,11 @@ def fetch_rss_items(limit_per_feed=8):
 
 def fallback_notes(item):
     return {
-        "summary": f"{item['title']}. Tracked for MEPZ daily export-import briefing.",
+        "summary": f"{item['title']}. Tracked by MEPZ Daily Trade Intelligence for export-import relevance.",
         "trade_note": "Monitors export-import movement, tariff shifts, and bilateral trade impact.",
         "sez_note": "Assesses compliance, customs flow, and operational relevance for SEZ units.",
         "tap_note": "Highlights implications for Tamil Nadu, Puducherry, and A&N trade stakeholders.",
-        "tags": ["#MEPZ", "#TradeIntelligence", "#ExportImport"],
+        "tags": ["#MEPZ", "#TradeUpdate", "#ExportGrowth", "#TAPRegion", "#GlobalTrade"],
         "ai_summarized": False,
     }
 
@@ -81,7 +82,7 @@ def gemini_enrich(item, api_key):
     if not api_key:
         return fb
     prompt = (
-        "Return ONLY valid JSON with keys: summary, trade_note, sez_note, tap_note, tags (list of 5 hashtags).\n"
+        "Return ONLY valid JSON with keys: summary, trade_note, sez_note, tap_note, tags (list of 6 hashtags).\n"
         f"Headline: {item['title']}\n"
         f"Source: {item['source']}\n"
         f"Category: {item['category']}\n"
@@ -125,16 +126,17 @@ def push_to_supabase(articles, supabase_url, service_key):
         "Content-Type": "application/json",
         "Prefer": "return=minimal",
     }
-    rows = []
-    for a in articles:
-        rows.append({
+    rows = [
+        {
             "title": a["title"],
             "url": a["url"],
             "source": a["source"],
             "published_date": f"{a['date']} {a['time']}",
             "category": a["category"],
             "country": "India",
-        })
+        }
+        for a in articles
+    ]
     try:
         r = requests.post(endpoint, headers=headers, json=rows, timeout=20)
         if r.ok:
@@ -154,7 +156,6 @@ def main():
     cutoff_day = (now_dt - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
 
     existing_data = load_existing()
-    # Keep only last 7 days in docs/articles.json
     existing_articles = [
         a for a in existing_data.get("articles", [])
         if str(a.get("date", ""))[:10] >= cutoff_day
@@ -167,7 +168,7 @@ def main():
     )
     run_budget = min(MAX_PER_RUN, max(0, MAX_DAILY_GEMINI - already_ai_today))
 
-    fresh_candidates = fetch_rss_items(limit_per_feed=8)
+    fresh_candidates = fetch_rss_items(limit_per_feed=5)
     new_articles = []
     gemini_used = 0
 
@@ -194,10 +195,8 @@ def main():
             **notes,
         })
 
-    # Write newly fetched items to Supabase
     push_to_supabase(new_articles, supabase_url, service_key)
 
-    # Priority: AI-summarized FIRST (newest date first), then fallback (newest date first)
     combined = new_articles + existing_articles
     combined.sort(
         key=lambda a: (
@@ -225,7 +224,7 @@ def main():
         ),
         encoding="utf-8",
     )
-    print(f"Saved {len(combined)} rolling 7-day articles ({len(new_articles)} new, AI used: {gemini_used}/{run_budget}).")
+    print(f"Saved {len(combined)} rolling 7-day articles across 7 categories ({len(new_articles)} new, AI used: {gemini_used}/{run_budget}).")
 
 if __name__ == "__main__":
     main()
