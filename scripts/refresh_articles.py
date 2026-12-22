@@ -67,10 +67,10 @@ def fetch_rss_items(limit_per_feed=8):
 
 def gemini_enrich(item, api_key):
     fallback = {
-        "summary": "",
-        "trade_note": "",
-        "sez_note": "",
-        "tap_note": "",
+        "summary": f"{item['title']}. Tracked for MEPZ daily export-import briefing.",
+        "trade_note": "Monitors export-import movement, tariff shifts, and bilateral trade impact.",
+        "sez_note": "Assesses compliance, customs flow, and operational relevance for SEZ units.",
+        "tap_note": "Highlights implications for Tamil Nadu, Puducherry, and A&N trade stakeholders."
         "tags": ["#MEPZ", "#TradeIntelligence"],
         "ai_summarized": False,
     }

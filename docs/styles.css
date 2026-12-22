@@ -102,3 +102,21 @@ body {
   .top-bar, .filter-grid, .search-drawer, .tabs-bar, .sub-pills, .actions-col, .pager, .notif-banner { display: none !important; }
   body { background: #fff; padding: 0; }
 }
+.badge-num {
+  background: linear-gradient(145deg, #1b609a, #0b3564);
+  border: 1.5px solid #d9a441;
+  font-size: 18px;
+}
+.article-card {
+  border-left: 4px solid #17568e;
+  background: linear-gradient(180deg, rgba(255,255,255,0.97) 0%, rgba(248,251,255,0.95) 100%);
+}
+.article-card.ai-card {
+  border-left-color: #d9a441;
+}
+.notes-grid > div {
+  background: rgba(234, 243, 251, 0.45);
+  border: 1px solid #dce8f3;
+  border-radius: 12px;
+  padding: 10px 12px;
+}

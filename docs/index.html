@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MEPZ Trade Intelligence Portal</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
 <body>
   <div id="top" class="wrap">
@@ -112,6 +113,20 @@
       saveSet: new Set(JSON.parse(localStorage.getItem("mepz_saved") || "[]"))
     };
 
+        function deskIcon(cat) {
+      const c = String(cat || "").toLowerCase();
+      if (c.includes("fta")) return "🌐";
+      if (c.includes("mepz") || c.includes("tap")) return "🏛️";
+      if (c.includes("india")) return "🇮🇳";
+      if (c.includes("sez")) return "🏭";
+      if (c.includes("policy")) return "📜";
+      if (c.includes("logistics")) return "📦";
+      return "📰";
+    }
+    function safeNote(val, fallback) {
+      const t = String(val || "").trim();
+      return t.length ? t : fallback;
+    }
     const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
     function istDayOffset(offsetDays) {
@@ -224,7 +239,7 @@
         return `
           <article class="article-card">
             <div class="article-top">
-              <div class="badge-num">${idx + 1}</div>
+              <div class="badge-num" title="${esc(a.category)}">${deskIcon(a.category)}</div>
               <div>
                 <h3 class="article-title">${esc(a.title)}</h3>
                 <div class="article-meta">
@@ -242,9 +257,9 @@
             </div>
             <p style="margin:0 0 10px;line-height:1.55;"><strong>Summary:</strong> ${esc(a.summary)}</p>
             <div class="notes-grid">
-              <div><h4>Trade Note</h4><p>${esc(a.trade_note)}</p></div>
-              <div><h4>SEZ Note</h4><p>${esc(a.sez_note)}</p></div>
-              <div><h4>TAP Note</h4><p>${esc(a.tap_note)}</p></div>
+              <div><h4>Trade Note</h4><p>${esc(safeNote(a.trade_note, "Monitors export-import movement, tariff shifts, and bilateral trade impact."))}</p></div>
+              <div><h4>SEZ Note</h4><p>${esc(safeNote(a.sez_note, "Assesses compliance, customs flow, and operational relevance for SEZ units."))}</p></div>
+              <div><h4>TAP Note</h4><p>${esc(safeNote(a.tap_note, "Highlights implications for Tamil Nadu, Puducherry, and A&N trade stakeholders."))}</p></div>
             </div>
             <div class="tags">${esc((a.tags || []).join(" "))}</div>
           </article>
@@ -265,7 +280,68 @@
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.desk === "PDF Report"));
       render();
     };
-    document.getElementById("print-pdf-now").onclick = () => window.print();
+        function downloadDeduplicatedPdf(items) {
+      const seen = new Set();
+      const unique = [];
+      for (const a of items) {
+        const key = `${String(a.title || "").trim().toLowerCase()}|${String(a.url || "").trim().toLowerCase()}`;
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        unique.push(a);
+      }
+      if (!window.jspdf || !window.jspdf.jsPDF) { window.print(); return; }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "pt", format: "a4" });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      let y = 48;
+
+      const addHeader = () => {
+        doc.setFillColor(11, 53, 100);
+        doc.rect(0, 0, pageW, 34, "F");
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.text("MEPZ DAILY TRADE INTELLIGENCE", 36, 22);
+        doc.setTextColor(14, 36, 61);
+        y = 56;
+      };
+      addHeader();
+
+      unique.slice(0, 40).forEach((a, i) => {
+        if (y > pageH - 130) { doc.addPage(); addHeader(); }
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        const titleLines = doc.splitTextToSize(`${i + 1}. ${a.title || "Update"}`, pageW - 72);
+        doc.text(titleLines, 36, y);
+        y += titleLines.length * 14 + 2;
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        doc.setTextColor(85, 108, 134);
+        doc.text(`${a.source || "Desk"} | ${a.date || ""} | ${a.category || ""}`, 36, y);
+        y += 13;
+
+        doc.setTextColor(14, 36, 61);
+        const sum = safeNote(a.summary, `${a.title}. Trade intelligence item.`);
+        const sumLines = doc.splitTextToSize(`Summary: ${sum}`, pageW - 72);
+        doc.text(sumLines, 36, y);
+        y += sumLines.length * 12 + 4;
+
+        if (a.url && a.url.startsWith("http")) {
+          doc.setTextColor(23, 86, 142);
+          doc.textWithLink("Source Link: Open original article", 36, y, { url: a.url });
+          y += 16;
+        }
+        doc.setDrawColor(217, 164, 65);
+        doc.line(36, y - 4, pageW - 36, y - 4);
+        y += 8;
+      });
+
+      const stamp = new Date().toISOString().slice(0, 10);
+      doc.save(`Trade_News_${stamp}.pdf`);
+    }
+    document.getElementById("print-pdf-now").onclick = () => downloadDeduplicatedPdf(state.articles);
     document.getElementById("mark-seen-btn").onclick = () => { document.getElementById("notif-banner").style.opacity = "0.75"; };
     document.getElementById("prev-page").onclick = () => { if (state.page > 1) { state.page--; render(); } };
     document.getElementById("next-page").onclick = () => { state.page++; render(); };
