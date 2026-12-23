@@ -149,7 +149,7 @@ def gemini_enrich(item, api_key):
     )
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.2},
+        "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
     }
     for model in GEMINI_MODELS:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={quote(api_key)}"
@@ -179,6 +179,23 @@ def gemini_enrich(item, api_key):
             print(f"Gemini {model} fallback ({item['title'][:35]}): {exc}")
     return fb
 
+def purge_old_supabase(supabase_url, service_key, cutoff_day):
+    if not supabase_url or not service_key:
+        return
+    endpoint = supabase_url.rstrip("/") + "/rest/v1/articles"
+    headers = {
+        "apikey": service_key,
+        "Authorization": f"Bearer {service_key}",
+        "Prefer": "return=minimal",
+    }
+    try:
+        r = requests.delete(endpoint, headers=headers, params={"published_date": f"lt.{cutoff_day}"}, timeout=20)
+        if r.ok:
+            print(f"Supabase 7-day purge OK (< {cutoff_day})")
+        else:
+            print(f"Supabase purge HTTP {r.status_code}: {r.text[:150]}")
+    except Exception as exc:
+        print(f"Supabase purge warning: {exc}")
 def push_to_supabase(articles, supabase_url, service_key):
     if not supabase_url or not service_key or not articles:
         return 0
