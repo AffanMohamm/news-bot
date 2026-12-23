@@ -1,8 +1,10 @@
 import json
 import os
 import re
+import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import quote
 import requests
@@ -11,36 +13,65 @@ OUT_PATH = Path("docs/articles.json")
 MAX_PER_RUN = 15
 MAX_DAILY_GEMINI = 30
 KEEP_DAYS = 7
+IST = timezone(timedelta(hours=5, minutes=30))
+
+GEMINI_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash",
+]
 
 FEEDS = [
-    ("TRADE UPDATES", "https://news.google.com/rss/search?q=India+export+import+FTA+trade+deal&hl=en-IN&gl=IN&ceid=IN:en"),
-    ("LOGISTICS & INDUSTRIAL", "https://news.google.com/rss/search?q=India+port+cargo+shipping+logistics+freight+export&hl=en-IN&gl=IN&ceid=IN:en"),
-    ("MANUFACTURING & INDUSTRY", "https://news.google.com/rss/search?q=India+manufacturing+semiconductor+electronics+textile+factory+exports&hl=en-IN&gl=IN&ceid=IN:en"),
-    ("POLICY & COMPLIANCE", "https://news.google.com/rss/search?q=DGFT+OR+customs+duty+OR+FEMA+OR+rules+of+origin+India+trade&hl=en-IN&gl=IN&ceid=IN:en"),
-    ("ECONOMY & FINANCE", "https://news.google.com/rss/search?q=India+rupee+OR+trade+deficit+OR+RBI+trade+OR+export+finance&hl=en-IN&gl=IN&ceid=IN:en"),
-    ("SEZ UPDATES", "https://news.google.com/rss/search?q=SEZ+India+OR+MEPZ+OR+KASEZ+OR+SEEPZ+OR+NSEZ+OR+CSEZ+OR+VSEZ+OR+FSEZ&hl=en-IN&gl=IN&ceid=IN:en"),
-    ("GLOBAL & EMERGING TRADE", "https://news.google.com/rss/search?q=global+trade+supply+chain+EV+semiconductor+tariffs+India&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("TRADE UPDATES", "https://news.google.com/rss/search?q=India+export+import+FTA+trade+deal+when:7d&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("LOGISTICS & INDUSTRIAL", "https://news.google.com/rss/search?q=India+port+cargo+shipping+logistics+freight+when:7d&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("MANUFACTURING & INDUSTRY", "https://news.google.com/rss/search?q=India+manufacturing+semiconductor+electronics+factory+when:7d&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("POLICY & COMPLIANCE", "https://news.google.com/rss/search?q=DGFT+OR+customs+duty+OR+FEMA+OR+rules+of+origin+when:7d&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("ECONOMY & FINANCE", "https://news.google.com/rss/search?q=India+rupee+OR+trade+deficit+OR+RBI+trade+when:7d&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("SEZ UPDATES", "https://news.google.com/rss/search?q=SEZ+India+OR+MEPZ+OR+KASEZ+OR+SEEPZ+OR+NSEZ+when:7d&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("GLOBAL & EMERGING TRADE", "https://news.google.com/rss/search?q=global+trade+supply+chain+EV+tariffs+India+when:7d&hl=en-IN&gl=IN&ceid=IN:en"),
 ]
 
 def ist_now():
-    ist = timezone(timedelta(hours=5, minutes=30))
-    now = datetime.now(ist)
+    now = datetime.now(IST)
     return now, now.strftime("%Y-%m-%d"), now.strftime("%I:%M %p IST")
 
-def load_existing():
+def parse_pub_date(raw_pub, fallback_dt):
+    if raw_pub:
+        try:
+            dt = parsedate_to_datetime(raw_pub.strip())
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            dt_ist = dt.astimezone(IST)
+            return dt_ist, dt_ist.strftime("%Y-%m-%d"), dt_ist.strftime("%I:%M %p IST")
+        except Exception:
+            pass
+    return None, "", ""
+
+def is_within_days(date_str, now_dt, days=KEEP_DAYS):
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})", str(date_str or "").strip())
+    if not m:
+        return False
+    try:
+        d = datetime.strptime(m.group(1), "%Y-%m-%d").date()
+        cutoff = (now_dt - timedelta(days=days)).date()
+        today = now_dt.date()
+        return cutoff <= d <= today
+    except Exception:
+        return False
+
+def load_existing(now_dt):
     if not OUT_PATH.exists():
-        return {"articles": []}
+        return []
     try:
         data = json.loads(OUT_PATH.read_text(encoding="utf-8"))
-        if isinstance(data, list):
-            return {"articles": data}
-        if isinstance(data, dict) and isinstance(data.get("articles"), list):
-            return data
+        rows = data if isinstance(data, list) else data.get("articles", [])
+        if not isinstance(rows, list):
+            return []
+        return [a for a in rows if is_within_days(a.get("date"), now_dt, KEEP_DAYS)]
     except Exception:
-        pass
-    return {"articles": []}
+        return []
 
-def fetch_rss_items(limit_per_feed=5):
+def fetch_rss_items(now_dt, limit_per_feed=6):
     found = []
     for category, url in FEEDS:
         try:
@@ -50,6 +81,11 @@ def fetch_rss_items(limit_per_feed=5):
             for node in root.findall("./channel/item")[:limit_per_feed]:
                 title = (node.findtext("title") or "").strip()
                 link = (node.findtext("link") or "#top").strip()
+                pub_raw = (node.findtext("pubDate") or "").strip()
+                dt_ist, d_str, t_str = parse_pub_date(pub_raw, now_dt)
+                # Strict guard: reject missing or stale/future RSS dates
+                if not dt_ist or not is_within_days(d_str, now_dt, KEEP_DAYS):
+                    continue
                 src_el = node.find("source")
                 source = (src_el.text if src_el is not None and src_el.text else "").strip()
                 if not source and " - " in title:
@@ -61,10 +97,14 @@ def fetch_rss_items(limit_per_feed=5):
                         "title": title,
                         "source": source,
                         "category": category,
+                        "date": d_str,
+                        "time": t_str,
                         "url": link if link.startswith(("http://", "https://")) else "#top",
                     })
         except Exception as exc:
             print(f"Feed warning ({category}): {exc}")
+    # Prefer today's items first, then newest inside rolling 7 days
+    found.sort(key=lambda x: (x["date"], x["time"]), reverse=True)
     return found
 
 def fallback_notes(item):
@@ -82,39 +122,43 @@ def gemini_enrich(item, api_key):
     if not api_key:
         return fb
     prompt = (
-        "Return ONLY valid JSON with keys: summary, trade_note, sez_note, tap_note, tags (list of 6 hashtags).\n"
+        "Return ONLY valid JSON with keys: summary, trade_note, sez_note, tap_note, tags (list of 5 hashtags).\n"
         f"Headline: {item['title']}\n"
         f"Source: {item['source']}\n"
         f"Category: {item['category']}\n"
-        "Keep summary, trade_note, sez_note, and tap_note concise (2 sentences each)."
+        "Keep summary, trade_note, sez_note, and tap_note concise (1-2 sentences each)."
     )
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={quote(api_key)}"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.2},
     }
-    try:
-        resp = requests.post(url, json=payload, timeout=20)
-        if not resp.ok:
-            print(f"Gemini HTTP {resp.status_code} for: {item['title'][:50]}")
-            return fb
-        text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.I).strip()
-        parsed = json.loads(text)
-        tags = parsed.get("tags") or fb["tags"]
-        if not isinstance(tags, list):
-            tags = fb["tags"]
-        return {
-            "summary": str(parsed.get("summary") or fb["summary"]).strip(),
-            "trade_note": str(parsed.get("trade_note") or fb["trade_note"]).strip(),
-            "sez_note": str(parsed.get("sez_note") or fb["sez_note"]).strip(),
-            "tap_note": str(parsed.get("tap_note") or fb["tap_note"]).strip(),
-            "tags": [str(t).strip() for t in tags if str(t).strip()],
-            "ai_summarized": True,
-        }
-    except Exception as exc:
-        print(f"Gemini parse fallback ({item['title'][:40]}): {exc}")
-        return fb
+    for model in GEMINI_MODELS:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={quote(api_key)}"
+        try:
+            resp = requests.post(url, json=payload, timeout=20)
+            if resp.status_code == 429:
+                time.sleep(2.0)
+                continue
+            if not resp.ok:
+                print(f"Gemini {model} HTTP {resp.status_code} for: {item['title'][:45]}")
+                continue
+            text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+            text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.I).strip()
+            parsed = json.loads(text)
+            tags = parsed.get("tags") or fb["tags"]
+            if not isinstance(tags, list):
+                tags = fb["tags"]
+            return {
+                "summary": str(parsed.get("summary") or fb["summary"]).strip(),
+                "trade_note": str(parsed.get("trade_note") or fb["trade_note"]).strip(),
+                "sez_note": str(parsed.get("sez_note") or fb["sez_note"]).strip(),
+                "tap_note": str(parsed.get("tap_note") or fb["tap_note"]).strip(),
+                "tags": [str(t).strip() for t in tags if str(t).strip()],
+                "ai_summarized": True,
+            }
+        except Exception as exc:
+            print(f"Gemini {model} fallback ({item['title'][:35]}): {exc}")
+    return fb
 
 def push_to_supabase(articles, supabase_url, service_key):
     if not supabase_url or not service_key or not articles:
@@ -153,13 +197,7 @@ def main():
     service_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
 
     now_dt, date_str, time_str = ist_now()
-    cutoff_day = (now_dt - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
-
-    existing_data = load_existing()
-    existing_articles = [
-        a for a in existing_data.get("articles", [])
-        if str(a.get("date", ""))[:10] >= cutoff_day
-    ]
+    existing_articles = load_existing(now_dt)
     seen_titles = {str(a.get("title", "")).strip().lower() for a in existing_articles}
 
     already_ai_today = sum(
@@ -168,7 +206,7 @@ def main():
     )
     run_budget = min(MAX_PER_RUN, max(0, MAX_DAILY_GEMINI - already_ai_today))
 
-    fresh_candidates = fetch_rss_items(limit_per_feed=5)
+    fresh_candidates = fetch_rss_items(now_dt, limit_per_feed=6)
     new_articles = []
     gemini_used = 0
 
@@ -182,26 +220,22 @@ def main():
             notes = gemini_enrich(item, api_key)
             if notes.get("ai_summarized"):
                 gemini_used += 1
+                time.sleep(0.6)
         else:
             notes = fallback_notes(item)
 
         new_articles.append({
-            "title": item["title"],
-            "source": item["source"],
-            "category": item["category"],
-            "date": date_str,
-            "time": time_str,
-            "url": item["url"],
+            **item,
             **notes,
         })
 
     push_to_supabase(new_articles, supabase_url, service_key)
 
-    combined = new_articles + existing_articles
+    combined = [a for a in (new_articles + existing_articles) if is_within_days(a.get("date"), now_dt, KEEP_DAYS)]
     combined.sort(
         key=lambda a: (
-            1 if a.get("ai_summarized") is True else 0,
             str(a.get("date") or "")[:10],
+            1 if a.get("ai_summarized") is True else 0,
             str(a.get("time") or ""),
         ),
         reverse=True,
@@ -224,7 +258,7 @@ def main():
         ),
         encoding="utf-8",
     )
-    print(f"Saved {len(combined)} rolling 7-day articles across 7 categories ({len(new_articles)} new, AI used: {gemini_used}/{run_budget}).")
+    print(f"Saved {len(combined)} strict 7-day articles ({len(new_articles)} new, AI used: {gemini_used}/{run_budget}).")
 
 if __name__ == "__main__":
     main()

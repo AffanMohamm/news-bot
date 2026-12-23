@@ -279,7 +279,7 @@
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.desk === "PDF Report"));
       render();
     };
-                function downloadDeduplicatedPdf(items) {
+                    function downloadDeduplicatedPdf(items) {
       const CAT_ORDER = [
         "TRADE UPDATES",
         "LOGISTICS & INDUSTRIAL",
@@ -289,14 +289,14 @@
         "SEZ UPDATES",
         "GLOBAL & EMERGING TRADE"
       ];
-      const mapCategory = (raw) => {
-        const c = String(raw || "").toUpperCase();
-        if (c.includes("LOGISTICS")) return "LOGISTICS & INDUSTRIAL";
-        if (c.includes("MANUFACTURING")) return "MANUFACTURING & INDUSTRY";
-        if (c.includes("POLICY") || c.includes("COMPLIANCE")) return "POLICY & COMPLIANCE";
-        if (c.includes("ECONOMY") || c.includes("FINANCE")) return "ECONOMY & FINANCE";
-        if (c.includes("SEZ")) return "SEZ UPDATES";
-        if (c.includes("GLOBAL") || c.includes("EMERGING")) return "GLOBAL & EMERGING TRADE";
+      const mapCategory = (a) => {
+        const blob = `${a.category || ""} ${(a.tags || []).join(" ")} ${a.title || ""}`.toUpperCase();
+        if (blob.includes("ECONOMY") || blob.includes("FINANCE") || blob.includes("RUPEE") || blob.includes("RBI") || blob.includes("DEFICIT")) return "ECONOMY & FINANCE";
+        if (blob.includes("POLICY") || blob.includes("COMPLIANCE") || blob.includes("DGFT") || blob.includes("CUSTOMS") || blob.includes("FEMA")) return "POLICY & COMPLIANCE";
+        if (blob.includes("SEZ") || blob.includes("MEPZ")) return "SEZ UPDATES";
+        if (blob.includes("LOGISTICS") || blob.includes("PORT") || blob.includes("CARGO") || blob.includes("SHIPPING")) return "LOGISTICS & INDUSTRIAL";
+        if (blob.includes("MANUFACTURING") || blob.includes("SEMICONDUCTOR") || blob.includes("FACTORY")) return "MANUFACTURING & INDUSTRY";
+        if (blob.includes("GLOBAL") || blob.includes("EMERGING")) return "GLOBAL & EMERGING TRADE";
         return "TRADE UPDATES";
       };
 
@@ -319,19 +319,17 @@
       const innerW = pageW - marginX * 2;
       const stamp = new Date().toISOString().slice(0, 10);
       let pageNum = 1;
-      let y = 62;
+      let y = 98;
 
       const drawChrome = (isFirst) => {
         doc.setFillColor(11, 53, 100);
         doc.rect(0, 0, pageW, isFirst ? 76 : 36, "F");
         doc.setFillColor(217, 164, 65);
         doc.rect(0, isFirst ? 76 : 36, pageW, 3, "F");
-
         doc.setTextColor(248, 210, 106);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(isFirst ? 15 : 10);
         doc.text("MEPZ DAILY TRADE INTELLIGENCE", marginX, isFirst ? 31 : 23);
-
         if (isFirst) {
           doc.setTextColor(235, 243, 252);
           doc.setFont("helvetica", "normal");
@@ -342,10 +340,9 @@
           doc.setTextColor(220, 232, 246);
           doc.setFont("helvetica", "normal");
           doc.setFontSize(8.5);
-          doc.text(`${stamp}`, pageW - marginX, 23, { align: "right" });
+          doc.text(stamp, pageW - marginX, 23, { align: "right" });
           y = 58;
         }
-
         doc.setDrawColor(214, 224, 236);
         doc.setLineWidth(0.6);
         doc.line(marginX, pageH - 32, pageW - marginX, pageH - 32);
@@ -364,17 +361,101 @@
         }
       };
 
-      drawChrome(true);
+      const buildCard = (a, idx) => {
+        const sumTxt = safeNote(a.summary, `${a.title}. Trade intelligence update.`);
+        const trTxt = safeNote(a.trade_note, "Monitors export-import movement, tariff shifts, and bilateral trade impact.");
+        const szTxt = safeNote(a.sez_note, "Assesses compliance, customs flow, and operational relevance for SEZ units.");
+        const tpTxt = safeNote(a.tap_note, "Highlights implications for Tamil Nadu, Puducherry, and A&N trade stakeholders.");
+        const tagsTxt = (a.tags || ["#MEPZ", "#TradeUpdate"]).join(" ");
+        doc.setFontSize(10.3);
+        const titleLines = doc.splitTextToSize(`${idx + 1}. ${a.title || "Update"}`, innerW - 24);
+        doc.setFontSize(8.5);
+        const tagLines = doc.splitTextToSize(tagsTxt, innerW - 24);
+        doc.setFontSize(9.2);
+        const sumLines = doc.splitTextToSize(sumTxt, innerW - 24);
+        const noteBlocks = [
+          ["Trade / Economic Impact", trTxt],
+          ["SEZ/Industrial Relevance", szTxt],
+          ["TAP Region/Relevance", tpTxt]
+        ].map(([label, text]) => {
+          doc.setFontSize(8.8);
+          const lines = doc.splitTextToSize(text, innerW - 34);
+          return { label, lines, h: 16 + lines.length * 11.2 };
+        });
+        const notesTotalH = noteBlocks.reduce((s, b) => s + b.h + 5, 0);
+        const hasLink = Boolean(a.url && /^https?:\/\//i.test(a.url));
+        const cardH = 14 + titleLines.length * 13 + 14 + tagLines.length * 10.8 + 8 + sumLines.length * 11.8 + 10 + notesTotalH + (hasLink ? 18 : 6) + 8;
+        return { a, titleLines, tagLines, sumLines, noteBlocks, hasLink, cardH };
+      };
 
+      const drawCard = (c) => {
+        const isAi = Boolean(c.a.ai_summarized);
+        doc.setFillColor(isAi ? 253 : 250, isAi ? 249 : 252, isAi ? 238 : 255);
+        doc.setDrawColor(214, 225, 238);
+        doc.setLineWidth(0.7);
+        doc.roundedRect(marginX, y, innerW, c.cardH, 5, 5, "FD");
+        doc.setFillColor(isAi ? 217 : 23, isAi ? 164 : 86, isAi ? 65 : 142);
+        doc.rect(marginX, y, 4, c.cardH, "F");
+
+        let cy = y + 16;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10.3);
+        doc.setTextColor(14, 36, 61);
+        doc.text(c.titleLines, marginX + 13, cy);
+        cy += c.titleLines.length * 13 + 2;
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.4);
+        doc.setTextColor(88, 108, 130);
+        doc.text(`Source: ${c.a.source || "Desk"}   |   Published: ${c.a.date || ""} ${c.a.time || ""}`, marginX + 13, cy);
+        cy += 12;
+
+        doc.setTextColor(23, 86, 142);
+        doc.setFontSize(8.5);
+        doc.text(c.tagLines, marginX + 13, cy);
+        cy += c.tagLines.length * 10.8 + 6;
+
+        doc.setTextColor(24, 42, 62);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9.2);
+        doc.text(c.sumLines, marginX + 13, cy);
+        cy += c.sumLines.length * 11.8 + 8;
+
+        c.noteBlocks.forEach((b) => {
+          doc.setFillColor(255, 255, 255);
+          doc.setDrawColor(225, 234, 244);
+          doc.roundedRect(marginX + 13, cy, innerW - 26, b.h, 3, 3, "FD");
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(8.5);
+          doc.setTextColor(11, 53, 100);
+          doc.text(b.label, marginX + 20, cy + 11.5);
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(8.8);
+          doc.setTextColor(40, 58, 78);
+          doc.text(b.lines, marginX + 20, cy + 23.5);
+          cy += b.h + 5;
+        });
+
+        if (c.hasLink) {
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(8.8);
+          doc.setTextColor(23, 86, 142);
+          doc.textWithLink("Source Link: Click here to open source  ->", marginX + 13, cy + 9, { url: c.a.url });
+        }
+        y += c.cardH + 10;
+      };
+
+      drawChrome(true);
       const grouped = new Map();
       CAT_ORDER.forEach((c) => grouped.set(c, []));
-      unique.forEach((a) => grouped.get(mapCategory(a.category)).push(a));
+      unique.forEach((a) => grouped.get(mapCategory(a)).push(a));
 
       for (const cat of CAT_ORDER) {
         const list = grouped.get(cat) || [];
         if (!list.length) continue;
-
-        ensureSpace(44);
+        const built = list.map((a, idx) => buildCard(a, idx));
+        // Keep category heading attached to its first card (no orphan heading at page bottom)
+        ensureSpace(34 + Math.min(built[0].cardH, 160));
         doc.setFillColor(236, 243, 250);
         doc.rect(marginX, y, innerW, 24, "F");
         doc.setFillColor(11, 53, 100);
@@ -385,102 +466,9 @@
         doc.text(`${cat} (${list.length})`, marginX + 14, y + 15.5);
         y += 32;
 
-        list.forEach((a, idx) => {
-          const sumTxt = safeNote(a.summary, `${a.title}. Trade intelligence update.`);
-          const trTxt = safeNote(a.trade_note, "Monitors export-import movement, tariff shifts, and bilateral trade impact.");
-          const szTxt = safeNote(a.sez_note, "Assesses compliance, customs flow, and operational relevance for SEZ units.");
-          const tpTxt = safeNote(a.tap_note, "Highlights implications for Tamil Nadu, Puducherry, and A&N trade stakeholders.");
-          const tagsTxt = (a.tags || ["#MEPZ", "#TradeUpdate"]).join(" ");
-
-          doc.setFontSize(10.3);
-          const titleLines = doc.splitTextToSize(`${idx + 1}. ${a.title || "Update"}`, innerW - 24);
-          doc.setFontSize(8.5);
-          const tagLines = doc.splitTextToSize(tagsTxt, innerW - 24);
-          doc.setFontSize(9.2);
-          const sumLines = doc.splitTextToSize(sumTxt, innerW - 24);
-
-          const noteBlocks = [
-            ["Trade / Economic Impact", trTxt],
-            ["SEZ/Industrial Relevance", szTxt],
-            ["TAP Region/Relevance", tpTxt]
-          ].map(([label, text]) => {
-            doc.setFontSize(8.8);
-            const lines = doc.splitTextToSize(text, innerW - 34);
-            return { label, lines, h: 16 + lines.length * 11.2 };
-          });
-
-          const notesTotalH = noteBlocks.reduce((s, b) => s + b.h + 5, 0);
-          const hasLink = Boolean(a.url && /^https?:\/\//i.test(a.url));
-          const cardH =
-            14 +
-            titleLines.length * 13 +
-            14 +
-            tagLines.length * 10.8 +
-            8 +
-            sumLines.length * 11.8 +
-            10 +
-            notesTotalH +
-            (hasLink ? 18 : 6) +
-            8;
-
-          ensureSpace(cardH + 10);
-
-          const isAi = Boolean(a.ai_summarized);
-          doc.setFillColor(isAi ? 253 : 250, isAi ? 249 : 252, isAi ? 238 : 255);
-          doc.setDrawColor(214, 225, 238);
-          doc.setLineWidth(0.7);
-          doc.roundedRect(marginX, y, innerW, cardH, 5, 5, "FD");
-
-          doc.setFillColor(isAi ? 217 : 23, isAi ? 164 : 86, isAi ? 65 : 142);
-          doc.rect(marginX, y, 4, cardH, "F");
-
-          let cy = y + 16;
-          doc.setFont("helvetica", "bold");
-          doc.setFontSize(10.3);
-          doc.setTextColor(14, 36, 61);
-          doc.text(titleLines, marginX + 13, cy);
-          cy += titleLines.length * 13 + 2;
-
-          doc.setFont("helvetica", "normal");
-          doc.setFontSize(8.4);
-          doc.setTextColor(88, 108, 130);
-          doc.text(`Source: ${a.source || "Desk"}   |   Published: ${a.date || ""} ${a.time || ""}`, marginX + 13, cy);
-          cy += 12;
-
-          doc.setTextColor(23, 86, 142);
-          doc.setFontSize(8.5);
-          doc.text(tagLines, marginX + 13, cy);
-          cy += tagLines.length * 10.8 + 6;
-
-          doc.setTextColor(24, 42, 62);
-          doc.setFont("helvetica", "normal");
-          doc.setFontSize(9.2);
-          doc.text(sumLines, marginX + 13, cy);
-          cy += sumLines.length * 11.8 + 8;
-
-          noteBlocks.forEach((b) => {
-            doc.setFillColor(255, 255, 255);
-            doc.setDrawColor(225, 234, 244);
-            doc.roundedRect(marginX + 13, cy, innerW - 26, b.h, 3, 3, "FD");
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(8.5);
-            doc.setTextColor(11, 53, 100);
-            doc.text(b.label, marginX + 20, cy + 11.5);
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(8.8);
-            doc.setTextColor(40, 58, 78);
-            doc.text(b.lines, marginX + 20, cy + 23.5);
-            cy += b.h + 5;
-          });
-
-          if (hasLink) {
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(8.8);
-            doc.setTextColor(23, 86, 142);
-            doc.textWithLink("Source Link: Click here to open source  ->", marginX + 13, cy + 9, { url: a.url });
-          }
-
-          y += cardH + 10;
+        built.forEach((c) => {
+          ensureSpace(c.cardH + 10);
+          drawCard(c);
         });
       }
 
