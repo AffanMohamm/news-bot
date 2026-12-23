@@ -126,6 +126,34 @@ def fetch_rss_items(now_dt, limit_per_feed=6):
     found.sort(key=lambda x: (x["date"], x["time"]), reverse=True)
     return found
 
+STOP_WORDS = {
+    "india", "trade", "news", "says", "with", "from", "into", "after", "amid",
+    "deal", "deals", "pact", "pacts", "update", "updates", "report", "live"
+}
+
+def canon_url(u):
+    s = str(u or "").strip()
+    if not s or s == "#top":
+        return ""
+    s = re.sub(r"^https?://(www\.)?", "", s, flags=re.I)
+    s = s.split("?", 1)[0].split("#", 1)[0].rstrip("/").lower()
+    return s
+
+def title_tokens(t):
+    words = re.findall(r"[a-z0-9]+", str(t or "").lower())
+    return {w for w in words if len(w) > 3 and w not in STOP_WORDS}
+
+def is_repetitive_title(title, token_pool, threshold=0.45):
+    cur = title_tokens(title)
+    if len(cur) < 3:
+        return False
+    for prev in token_pool:
+        inter = len(cur & prev)
+        union = len(cur | prev)
+        if union and (inter / union) >= threshold:
+            return True
+    return False
+
 def fallback_notes(item):
     return {
         "summary": f"{item['title']}. Tracked by MEPZ Daily Trade Intelligence for export-import relevance.",
@@ -235,6 +263,8 @@ def main():
     now_dt, date_str, time_str = ist_now()
     existing_articles = load_existing(now_dt)
     seen_titles = {str(a.get("title", "")).strip().lower() for a in existing_articles}
+    seen_urls = {canon_url(a.get("url", "")) for a in existing_articles if canon_url(a.get("url", ""))}
+    seen_token_pools = [title_tokens(a.get("title", "")) for a in existing_articles]
 
     already_ai_today = sum(
         1 for a in existing_articles
@@ -248,9 +278,13 @@ def main():
 
     for item in fresh_candidates:
         key = item["title"].strip().lower()
-        if key in seen_titles:
+        u_key = canon_url(item.get("url", ""))
+        if key in seen_titles or (u_key and u_key in seen_urls) or is_repetitive_title(item["title"], seen_token_pools):
             continue
         seen_titles.add(key)
+        if u_key:
+            seen_urls.add(u_key)
+        seen_token_pools.append(title_tokens(item["title"]))
 
         if gemini_used < run_budget and api_key:
             notes = gemini_enrich(item, api_key)

@@ -315,7 +315,7 @@
         cleanText(t).toLowerCase()
           .replace(/[^a-z0-9\s]/g, " ")
           .split(/\s+/)
-          .filter(w => w.length > 3 && !["india", "trade", "news", "says", "with", "from", "into", "after", "amid", "deal", "deals"].includes(w))
+          .filter(w => w.length > 3 && !["india", "trade", "news", "says", "with", "from", "into", "after", "amid", "deal", "deals", "pact", "pacts", "update", "updates", "report", "live"].includes(w))
       );
       const isNearDuplicate = (title, existingTokenSets) => {
         const cur = titleTokens(title);
@@ -324,7 +324,7 @@
           let inter = 0;
           cur.forEach(w => { if (prev.has(w)) inter++; });
           const union = cur.size + prev.size - inter;
-          if (union > 0 && (inter / union) >= 0.55) return true;
+          if (union > 0 && (inter / union) >= 0.45) return true;
         }
         return false;
       };
