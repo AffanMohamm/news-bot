@@ -47,6 +47,25 @@ def parse_pub_date(raw_pub, fallback_dt):
             pass
     return None, "", ""
 
+URL_DATE_RE = re.compile(r"/(20\d{2})/(\d{2})/(\d{2})(?:/|$)")
+EVERGREEN_RE = re.compile(r"/(intelligence|exploring-|upsc-notes|list-map-initiatives)(?:/|$)", re.I)
+
+def is_stale_or_evergreen_url(url, now_dt, days=KEEP_DAYS):
+    u = str(url or "").strip()
+    if not u or u == "#top":
+        return False
+    if EVERGREEN_RE.search(u):
+        return True
+    m = URL_DATE_RE.search(u)
+    if m:
+        try:
+            d = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3))).date()
+            cutoff = (now_dt - timedelta(days=days)).date()
+            return d < cutoff or d > now_dt.date()
+        except Exception:
+            return False
+    return False
+
 def is_within_days(date_str, now_dt, days=KEEP_DAYS):
     m = re.match(r"^(\d{4}-\d{2}-\d{2})", str(date_str or "").strip())
     if not m:
@@ -84,7 +103,7 @@ def fetch_rss_items(now_dt, limit_per_feed=6):
                 pub_raw = (node.findtext("pubDate") or "").strip()
                 dt_ist, d_str, t_str = parse_pub_date(pub_raw, now_dt)
                 # Strict guard: reject missing or stale/future RSS dates
-                if not dt_ist or not is_within_days(d_str, now_dt, KEEP_DAYS):
+                if not dt_ist or not is_within_days(d_str, now_dt, KEEP_DAYS) or is_stale_or_evergreen_url(link, now_dt, KEEP_DAYS):
                     continue
                 src_el = node.find("source")
                 source = (src_el.text if src_el is not None and src_el.text else "").strip()
@@ -229,9 +248,9 @@ def main():
             **notes,
         })
 
-    push_to_supabase(new_articles, supabase_url, service_key)
+    purge_old_supabase(supabase_url, service_key, (now_dt - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d"))`n    push_to_supabase(new_articles, supabase_url, service_key)
 
-    combined = [a for a in (new_articles + existing_articles) if is_within_days(a.get("date"), now_dt, KEEP_DAYS)]
+    combined = [a for a in (new_articles + existing_articles) if is_within_days(a.get("date"), now_dt, KEEP_DAYS) and not is_stale_or_evergreen_url(a.get("url"), now_dt, KEEP_DAYS)]
     combined.sort(
         key=lambda a: (
             str(a.get("date") or "")[:10],
