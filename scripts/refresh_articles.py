@@ -248,7 +248,8 @@ def main():
             **notes,
         })
 
-    purge_old_supabase(supabase_url, service_key, (now_dt - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d"))`n    push_to_supabase(new_articles, supabase_url, service_key)
+    purge_old_supabase(supabase_url, service_key, (now_dt - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d"))
+    push_to_supabase(new_articles, supabase_url, service_key)
 
     combined = [a for a in (new_articles + existing_articles) if is_within_days(a.get("date"), now_dt, KEEP_DAYS) and not is_stale_or_evergreen_url(a.get("url"), now_dt, KEEP_DAYS)]
     combined.sort(
