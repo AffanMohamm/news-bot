@@ -279,43 +279,34 @@
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.desk === "PDF Report"));
       render();
     };
-                        function downloadDeduplicatedPdf(items) {
+                            function downloadDeduplicatedPdf(items) {
       const CAT_META = {
-        "TRADE UPDATES":            { bar: [11, 53, 100],   bg: [234, 242, 250], card: [251, 253, 255] },
-        "LOGISTICS & INDUSTRIAL":   { bar: [15, 110, 122],  bg: [232, 246, 247], card: [250, 254, 254] },
-        "MANUFACTURING & INDUSTRY": { bar: [43, 76, 126],   bg: [237, 242, 250], card: [251, 253, 255] },
-        "POLICY & COMPLIANCE":      { bar: [138, 90, 0],    bg: [253, 246, 231], card: [255, 253, 248] },
-        "ECONOMY & FINANCE":        { bar: [27, 107, 74],   bg: [233, 246, 240], card: [250, 254, 252] },
-        "SEZ UPDATES":              { bar: [29, 78, 216],   bg: [235, 241, 255], card: [251, 253, 255] },
-        "GLOBAL & EMERGING TRADE":  { bar: [91, 58, 112],   bg: [243, 237, 247], card: [253, 251, 255] }
+        "TRADE UPDATES":            { bar: [11, 53, 100],   bg: [232, 241, 250], card: [252, 254, 255] },
+        "LOGISTICS & INDUSTRIAL":   { bar: [13, 118, 130],  bg: [228, 246, 248], card: [250, 254, 255] },
+        "MANUFACTURING & INDUSTRY": { bar: [43, 76, 126],   bg: [235, 241, 251], card: [251, 253, 255] },
+        "POLICY & COMPLIANCE":      { bar: [154, 92, 10],   bg: [254, 244, 224], card: [255, 253, 247] },
+        "ECONOMY & FINANCE":        { bar: [24, 112, 76],   bg: [230, 247, 239], card: [250, 255, 252] },
+        "SEZ UPDATES":              { bar: [30, 78, 216],   bg: [232, 240, 255], card: [251, 253, 255] },
+        "GLOBAL & EMERGING TRADE":  { bar: [95, 56, 122],   bg: [244, 236, 250], card: [253, 251, 255] }
       };
       const CAT_ORDER = Object.keys(CAT_META);
 
-      const mapCategory = (a) => {
-        const rawCat = String(a.category || "").toUpperCase();
-        if (CAT_META[rawCat]) return rawCat;
-        const blob = `${rawCat} ${(a.tags || []).join(" ")} ${a.title || ""}`.toUpperCase();
-        if (/\b(SEZ|MEPZ|KASEZ|SEEPZ|NSEZ|LOA)\b/.test(blob)) return "SEZ UPDATES";
-        if (/\b(DGFT|CUSTOMS|CESTAT|FEMA|COMPLIANCE|ORIGIN|TARIFF|DUTY|SECTION 301)\b/.test(blob)) return "POLICY & COMPLIANCE";
-        if (/\b(RUPEE|RBI|DEFICIT|BUDGET|FOREX|INFLATION|CURRENT ACCOUNT|FINANCE)\b/.test(blob)) return "ECONOMY & FINANCE";
-        if (/\b(PORT|CARGO|SHIPPING|FREIGHT|RAIL|MARITIME|LOGISTICS|REROUTING)\b/.test(blob)) return "LOGISTICS & INDUSTRIAL";
-        if (/\b(SEMICONDUCTOR|CHIP|OSAT|FACTORY|MANUFACTURING|TEXTILE|AUTOMAKER|EV)\b/.test(blob)) return "MANUFACTURING & INDUSTRY";
-        if (/\b(GLOBAL|GEOPOLITIC|WTO|OECD|UNCTAD|EMERGING)\b/.test(blob)) return "GLOBAL & EMERGING TRADE";
-        return "TRADE UPDATES";
-      };
-
       const cleanText = (v) => String(v || "").replace(/\s+/g, " ").trim();
-            const canonUrl = (u) => {
+      const canonUrl = (u) => {
         try {
           const p = new URL(String(u || ""));
           return (p.hostname.replace(/^www\./, "") + p.pathname.replace(/\/+$/, "")).toLowerCase();
         } catch { return ""; }
       };
+      const STOP_WORDS = new Set([
+        "india", "trade", "news", "says", "with", "from", "into", "after", "amid",
+        "deal", "deals", "pact", "pacts", "update", "updates", "report", "live"
+      ]);
       const titleTokens = (t) => new Set(
         cleanText(t).toLowerCase()
           .replace(/[^a-z0-9\s]/g, " ")
           .split(/\s+/)
-          .filter(w => w.length > 3 && !["india", "trade", "news", "says", "with", "from", "into", "after", "amid", "deal", "deals", "pact", "pacts", "update", "updates", "report", "live"].includes(w))
+          .filter(w => w.length > 3 && !STOP_WORDS.has(w))
       );
       const isNearDuplicate = (title, existingTokenSets) => {
         const cur = titleTokens(title);
@@ -328,6 +319,20 @@
         }
         return false;
       };
+
+      const mapCategory = (a) => {
+        const rawCat = cleanText(a.category).toUpperCase();
+        if (CAT_META[rawCat]) return rawCat;
+        const blob = `${rawCat} ${(a.tags || []).join(" ")} ${a.title || ""}`.toUpperCase();
+        if (/\b(SEZ|MEPZ|KASEZ|SEEPZ|NSEZ|LOA)\b/.test(blob)) return "SEZ UPDATES";
+        if (/\b(DGFT|CUSTOMS|CESTAT|FEMA|COMPLIANCE|ORIGIN|TARIFF|DUTY|SECTION 301)\b/.test(blob)) return "POLICY & COMPLIANCE";
+        if (/\b(RUPEE|RBI|DEFICIT|BUDGET|FOREX|INFLATION|CURRENT ACCOUNT|FINANCE)\b/.test(blob)) return "ECONOMY & FINANCE";
+        if (/\b(PORT|CARGO|SHIPPING|FREIGHT|RAIL|MARITIME|LOGISTICS|REROUTING)\b/.test(blob)) return "LOGISTICS & INDUSTRIAL";
+        if (/\b(SEMICONDUCTOR|CHIP|OSAT|FACTORY|MANUFACTURING|TEXTILE|AUTOMAKER|EV)\b/.test(blob)) return "MANUFACTURING & INDUSTRY";
+        if (/\b(GLOBAL|GEOPOLITIC|WTO|OECD|UNCTAD|EMERGING)\b/.test(blob)) return "GLOBAL & EMERGING TRADE";
+        return "TRADE UPDATES";
+      };
+
       const seen = new Set();
       const seenUrls = new Set();
       const seenTokenSets = [];
@@ -350,29 +355,35 @@
       const doc = new jsPDF({ unit: "pt", format: "a4" });
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
-      const marginX = 32;
+      const marginX = 34;
       const innerW = pageW - marginX * 2;
       const stamp = new Date().toISOString().slice(0, 10);
       let pageNum = 1;
       let y = 98;
 
+      const wrapMeasured = (text, fontName, fontStyle, fontSize, maxW) => {
+        doc.setFont(fontName, fontStyle);
+        doc.setFontSize(fontSize);
+        return doc.splitTextToSize(cleanText(text), maxW);
+      };
+
       const drawChrome = (isFirst) => {
         doc.setFillColor(11, 53, 100);
-        doc.rect(0, 0, pageW, isFirst ? 78 : 36, "F");
+        doc.rect(0, 0, pageW, isFirst ? 76 : 36, "F");
         doc.setFillColor(217, 164, 65);
-        doc.rect(0, isFirst ? 78 : 36, pageW, 3.5, "F");
+        doc.rect(0, isFirst ? 76 : 36, pageW, 3.5, "F");
 
         doc.setTextColor(250, 214, 112);
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(isFirst ? 15.5 : 10);
+        doc.setFontSize(isFirst ? 15 : 10);
         doc.text("MEPZ DAILY TRADE INTELLIGENCE", marginX, isFirst ? 31 : 23);
 
         if (isFirst) {
           doc.setTextColor(232, 242, 252);
           doc.setFont("helvetica", "normal");
           doc.setFontSize(9.5);
-          doc.text(`Executive Briefing  |  News Date: ${stamp}  |  Total news items: ${unique.length}`, marginX, 54);
-          y = 98;
+          doc.text(`Executive Briefing  |  News Date: ${stamp}  |  Total news items: ${unique.length}`, marginX, 53);
+          y = 96;
         } else {
           doc.setTextColor(220, 232, 246);
           doc.setFont("helvetica", "normal");
@@ -407,40 +418,39 @@
         const trTxt = cleanText(safeNote(a.trade_note, "Monitors export-import movement, tariff shifts, and bilateral trade impact."));
         const szTxt = cleanText(safeNote(a.sez_note, "Assesses compliance, customs flow, and operational relevance for SEZ units."));
         const tpTxt = cleanText(safeNote(a.tap_note, "Highlights implications for Tamil Nadu, Puducherry, and A&N trade stakeholders."));
-        const tagsTxt = cleanText((a.tags || ["#MEPZ", "#TradeUpdate"]).join(" "));
+        const tagsTxt = cleanText((a.tags || ["#MEPZ", "#TradeUpdate"]).map(t => t.startsWith("#") ? t : `#${t}`).join(" "));
 
-        doc.setFontSize(10.4);
-        const titleLines = doc.splitTextToSize(`${idx + 1}. ${title}`, innerW - 26);
-        doc.setFontSize(8.4);
-        const tagLines = doc.splitTextToSize(tagsTxt, innerW - 26);
-        doc.setFontSize(9.2);
-        const sumLines = doc.splitTextToSize(sumTxt, innerW - 26);
+        const contentW = innerW - 28;
+        const titleLines = wrapMeasured(`${idx + 1}. ${title}`, "helvetica", "bold", 10.2, contentW);
+        const metaLines = wrapMeasured(`Source: ${source}  |  Published: ${pub}`, "helvetica", "normal", 8.2, contentW - 72);
+        const tagLines = wrapMeasured(tagsTxt, "helvetica", "bold", 8.3, contentW);
+        const sumLines = wrapMeasured(sumTxt, "helvetica", "normal", 9.1, contentW);
 
         const noteBlocks = [
           ["Trade / Economic Impact", trTxt, [244, 248, 253]],
           ["SEZ / Industrial Relevance", szTxt, [252, 249, 241]],
           ["TAP Region / Relevance", tpTxt, [243, 250, 247]]
         ].map(([label, text, tint]) => {
-          doc.setFontSize(8.8);
-          const lines = doc.splitTextToSize(text, innerW - 38);
-          return { label, lines, tint, h: 17 + lines.length * 11.2 };
+          const lines = wrapMeasured(text, "helvetica", "normal", 8.7, contentW - 16);
+          return { label, lines, tint, h: 18 + lines.length * 11.2 };
         });
 
         const notesTotalH = noteBlocks.reduce((s, b) => s + b.h + 5, 0);
         const hasLink = Boolean(a.url && /^https?:\/\//i.test(a.url));
         const cardH =
-          15 +
-          titleLines.length * 13.2 +
-          14 +
-          tagLines.length * 10.6 +
-          7 +
+          16 +
+          titleLines.length * 13 +
+          Math.max(metaLines.length * 11, 14) +
+          4 +
+          tagLines.length * 11 +
+          6 +
           sumLines.length * 11.8 +
-          9 +
+          8 +
           notesTotalH +
-          (hasLink ? 19 : 6) +
+          (hasLink ? 18 : 6) +
           8;
 
-        return { a, meta, source, pub, titleLines, tagLines, sumLines, noteBlocks, hasLink, cardH };
+        return { a, meta, titleLines, metaLines, tagLines, sumLines, noteBlocks, hasLink, cardH };
       };
 
       const drawCard = (c) => {
@@ -451,33 +461,38 @@
         doc.setLineWidth(0.75);
         doc.roundedRect(marginX, y, innerW, c.cardH, 5, 5, "FD");
         doc.setFillColor(br, bg, bb);
-        doc.rect(marginX, y, 4.5, c.cardH, "F");
+        doc.rect(marginX, y, 5, c.cardH, "F");
 
         let cy = y + 16;
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(10.4);
+        doc.setFontSize(10.2);
         doc.setTextColor(14, 36, 61);
         doc.text(c.titleLines, marginX + 14, cy);
-        cy += c.titleLines.length * 13.2 + 2;
+        cy += c.titleLines.length * 13 + 3;
 
         doc.setFont("helvetica", "normal");
-        doc.setFontSize(8.3);
+        doc.setFontSize(8.2);
         doc.setTextColor(78, 98, 122);
-        doc.text(`Source: ${c.source}  |  Published: ${c.pub}`, marginX + 14, cy);
-        const badge = c.a.ai_summarized ? "AI BRIEF" : "DESK NOTE";
+        doc.text(c.metaLines, marginX + 14, cy);
+
+        const badge = c.a.ai_summarized ? "AI SUMMARY" : "STANDARD";
+        doc.setFillColor(c.meta.bg[0], c.meta.bg[1], c.meta.bg[2]);
+        doc.roundedRect(marginX + innerW - 76, cy - 8.5, 64, 13, 2.5, 2.5, "F");
         doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.3);
         doc.setTextColor(br, bg, bb);
-        doc.text(badge, marginX + innerW - 12, cy, { align: "right" });
-        cy += 12;
+        doc.text(badge, marginX + innerW - 44, cy + 0.5, { align: "center" });
+        cy += Math.max(c.metaLines.length * 11, 14) + 2;
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.3);
+        doc.setTextColor(br, bg, bb);
+        doc.text(c.tagLines, marginX + 14, cy);
+        cy += c.tagLines.length * 11 + 6;
 
         doc.setFont("helvetica", "normal");
-        doc.setTextColor(br, bg, bb);
-        doc.setFontSize(8.4);
-        doc.text(c.tagLines, marginX + 14, cy);
-        cy += c.tagLines.length * 10.6 + 6;
-
+        doc.setFontSize(9.1);
         doc.setTextColor(24, 42, 62);
-        doc.setFontSize(9.2);
         doc.text(c.sumLines, marginX + 14, cy);
         cy += c.sumLines.length * 11.8 + 8;
 
@@ -488,11 +503,11 @@
           doc.setFont("helvetica", "bold");
           doc.setFontSize(8.4);
           doc.setTextColor(br, bg, bb);
-          doc.text(b.label, marginX + 21, cy + 11.5);
+          doc.text(b.label, marginX + 22, cy + 12);
           doc.setFont("helvetica", "normal");
-          doc.setFontSize(8.8);
+          doc.setFontSize(8.7);
           doc.setTextColor(36, 54, 74);
-          doc.text(b.lines, marginX + 21, cy + 23.5);
+          doc.text(b.lines, marginX + 22, cy + 24);
           cy += b.h + 5;
         });
 
